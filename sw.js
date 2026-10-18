@@ -1,4 +1,4 @@
-const CACHE_VERSION = "small-apps-v7";
+const CACHE_VERSION = "small-apps-v8";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -6,8 +6,6 @@ const APP_SHELL = [
   "/meal-prep-cook/index.html",
   "/meal-prep/",
   "/meal-prep/index.html",
-  "/ferias-vecinales/",
-  "/ferias-vecinales/index.html",
   "/qr-code/",
   "/qr-code/index.html",
   "/qr-code/qrcode.min.js",

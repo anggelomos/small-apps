@@ -6,5 +6,6 @@ The root dashboard is installable as a standalone web app on Android and iPad.
 
 ## Apps
 
-- [Rice Cook](./rice-cook/) - A simple rice ingredient calculator and cooking guide.
 - [Meal Prep](./meal-prep/) - A weekly meal planner and ingredient totaler.
+- [Meal Prep Cook](./meal-prep-cook/) - Calculates water, oil, salt, and spices for meal prepping rice, chicken, beef, or fish.
+- [QR Maker](./qr-code/) - Generates rounded white PNG QR codes from URLs.
