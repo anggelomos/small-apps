@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Tiny tools for everyday things.">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,36 +22,38 @@
       --line: #e7e7e7;
       --accent: #10a37f;
       --accent-soft: #f0fbf7;
+      --danger: #d4351c;
       --shadow: 0 18px 44px rgba(0, 0, 0, 0.06);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
 
     body {
       margin: 0;
       min-height: 100vh;
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
     }
 
     main {
       width: min(100%, 64rem);
       margin: 0 auto;
-      padding: 1.25rem;
+      padding: 1.25rem 1.25rem 5rem;
     }
+
+    h1, h2, p { margin: 0; }
+
+    button { font: inherit; color: inherit; }
 
     header {
+      position: relative;
       display: grid;
       gap: 0.7rem;
-      padding: 2.75rem 0 1.5rem;
-    }
-
-    h1,
-    p {
-      margin: 0;
+      padding: 2.75rem 0 1.25rem;
     }
 
     h1 {
@@ -68,11 +70,63 @@
       line-height: 1.5;
     }
 
+    .search {
+      position: relative;
+      max-width: 36rem;
+      margin-bottom: 1.5rem;
+    }
+    .search svg {
+      position: absolute;
+      left: 0.95rem;
+      top: 50%;
+      width: 1.1rem;
+      height: 1.1rem;
+      transform: translateY(-50%);
+      color: #9a9a9a;
+      pointer-events: none;
+    }
+    .search input {
+      width: 100%;
+      height: 3rem;
+      padding: 0 1rem 0 2.75rem;
+      border: 1px solid var(--line);
+      border-radius: 0.9rem;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 1rem; /* 16px keeps iOS from zooming in */
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+      outline: 0;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+    .search input:focus {
+      border-color: rgba(16, 163, 127, 0.55);
+      box-shadow: 0 0 0 4px rgba(16, 163, 127, 0.1);
+    }
+
+    .section-label {
+      margin: 0.5rem 0 0.85rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
     .gallery {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
       gap: 1rem;
       padding: 0.25rem 0 2rem;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding: 0 0 2rem;
     }
 
     .app-card {
@@ -88,18 +142,33 @@
       border-radius: 1rem;
       background: var(--surface);
       color: inherit;
+      text-align: left;
       text-decoration: none;
       box-shadow: var(--shadow);
+      cursor: pointer;
       transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease;
     }
-
-    .app-card:hover,
-    .app-card:focus-visible {
+    .app-card:hover, .app-card:focus-visible {
       border-color: rgba(16, 163, 127, 0.45);
       background: #fcfffe;
       box-shadow: 0 22px 60px rgba(16, 163, 127, 0.12);
       outline: 0;
       transform: translateY(-3px);
+    }
+    .app-card.prep-card:hover, .app-card.prep-card:focus-visible {
+      border-color: rgba(217, 107, 26, 0.45);
+      background: #fffaf3;
+      box-shadow: 0 22px 60px rgba(217, 107, 26, 0.12);
+    }
+    .app-card.qr-card:hover, .app-card.qr-card:focus-visible {
+      border-color: rgba(23, 105, 224, 0.45);
+      background: #f8fbff;
+      box-shadow: 0 22px 60px rgba(23, 105, 224, 0.12);
+    }
+    .app-card.dark-card:hover, .app-card.dark-card:focus-visible {
+      border-color: rgba(21, 24, 29, 0.35);
+      background: #fafafa;
+      box-shadow: 0 22px 60px rgba(21, 24, 29, 0.1);
     }
 
     .icon {
@@ -111,6 +180,14 @@
       background: var(--accent-soft);
       box-shadow: inset 0 0 0 1px rgba(16, 163, 127, 0.12);
     }
+    .icon.plain {
+      width: 3.65rem;
+      height: 3.65rem;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px #ececef, 0 8px 20px rgba(20, 30, 60, 0.07);
+    }
+    .icon svg { width: 2.8rem; height: 2.8rem; }
+    .icon svg * { vector-effect: non-scaling-stroke; }
 
     .bowl {
       position: relative;
@@ -120,7 +197,6 @@
       background: var(--accent);
       overflow: hidden;
     }
-
     .bowl::before {
       content: "";
       position: absolute;
@@ -137,57 +213,6 @@
       border: 0.12rem solid #0f7f64;
     }
 
-    .prep-icon {
-      width: 3.65rem;
-      height: 3.65rem;
-      background: #ffffff !important;
-      box-shadow:
-        inset 0 0 0 1px #ececef,
-        0 8px 20px rgba(20, 30, 60, 0.07) !important;
-    }
-
-    .prep-mark {
-      width: 2.82rem;
-      height: 2.82rem;
-    }
-
-    .prep-mark path,
-    .prep-mark rect,
-    .prep-mark circle {
-      vector-effect: non-scaling-stroke;
-    }
-
-    .app-card.prep-card:hover,
-    .app-card.prep-card:focus-visible {
-      border-color: rgba(217, 107, 26, 0.45);
-      background: #fffaf3;
-      box-shadow: 0 22px 60px rgba(217, 107, 26, 0.12);
-    }
-
-    .qr-icon {
-      background: #ffffff !important;
-      box-shadow:
-        inset 0 0 0 1px #ececef,
-        0 8px 20px rgba(20, 30, 60, 0.07) !important;
-    }
-
-    .qr-mark {
-      width: 2.78rem;
-      height: 2.78rem;
-    }
-
-    .qr-mark rect,
-    .qr-mark path {
-      vector-effect: non-scaling-stroke;
-    }
-
-    .app-card.qr-card:hover,
-    .app-card.qr-card:focus-visible {
-      border-color: rgba(23, 105, 224, 0.45);
-      background: #f8fbff;
-      box-shadow: 0 22px 60px rgba(23, 105, 224, 0.12);
-    }
-
     .app-card strong {
       display: block;
       margin-bottom: 0.3rem;
@@ -195,34 +220,18 @@
       font-size: 1.12rem;
       line-height: 1.2;
     }
-
-    .app-card span {
+    .app-card .desc {
       display: block;
       color: var(--muted);
       font-size: 0.88rem;
       line-height: 1.35;
     }
 
-    .app-copy {
-      padding-right: 0.2rem;
-    }
-
     @media (min-width: 760px) {
-      main {
-        padding: 2rem;
-      }
-
-      header {
-        padding-top: 3rem;
-      }
-
-      .gallery {
-        grid-template-columns: repeat(auto-fill, minmax(12rem, 12rem));
-      }
-
-      .app-card {
-        padding: 1.1rem;
-      }
+      main { padding: 2rem 2rem 5rem; }
+      header { padding-top: 3rem; }
+      .gallery { grid-template-columns: repeat(auto-fill, minmax(12rem, 12rem)); }
+      .app-card { padding: 1.1rem; }
     }
   </style>
 </head>
@@ -233,53 +242,173 @@
       <p class="intro">Tiny tools for everyday things. Pick an app and get straight to it.</p>
     </header>
 
-    <section class="gallery" aria-label="Available apps">
-      <a class="app-card" href="/meal-prep-cook/">
-        <span class="icon" aria-hidden="true">
-          <span class="bowl"></span>
-        </span>
-        <span class="app-copy">
-          <strong>Meal Prep Cook</strong>
-          <span>Calculate water, salt, oil, and seasonings for proteins.</span>
-        </span>
-      </a>
+    <form class="search" autocomplete="off" role="search" onsubmit="return false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <!-- No name attribute, autocomplete off: nothing to remember, nothing to submit to the URL. -->
+      <input id="search" type="search" placeholder="Search apps" aria-label="Search apps"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    </form>
 
-      <a class="app-card prep-card" href="/meal-prep/">
-        <span class="icon prep-icon" aria-hidden="true">
-          <svg class="prep-mark" viewBox="0 0 48 48">
-            <rect x="7.5" y="8.5" width="33" height="31" rx="7.5" fill="#fff" stroke="#15181d" stroke-width="2.4"></rect>
-            <path d="M24 8.5v31M7.5 23.5h33" fill="none" stroke="#ececef" stroke-width="2.4"></path>
-            <circle cx="15.8" cy="16" r="2.8" fill="#f08a3c"></circle>
-            <circle cx="32.2" cy="16" r="2.8" fill="#15181d"></circle>
-            <path d="M17.5 32.5l4.4 4.5 9.8-11" fill="none" stroke="#d96b1a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </span>
-        <span class="app-copy">
-          <strong>Meal Prep</strong>
-          <span>Tap weekly meals on or off and total raw or cooked ingredients.</span>
-        </span>
-      </a>
+    <section class="apps-section" id="apps-section">
+      <div class="gallery" id="apps" aria-label="Available apps">
+        <a class="app-card" href="/meal-prep-cook/" data-search="meal prep cook">
+          <span class="icon" aria-hidden="true"><span class="bowl"></span></span>
+          <span>
+            <strong>Meal Prep Cook</strong>
+            <span class="desc">Calculate water, salt, oil, and seasonings for proteins.</span>
+          </span>
+        </a>
 
-      <a class="app-card qr-card" href="/qr-code/">
-        <span class="icon qr-icon" aria-hidden="true">
-          <svg class="qr-mark" viewBox="0 0 48 48">
-            <rect x="7" y="7" width="12" height="12" rx="2.2" fill="#15181d"></rect>
-            <rect x="29" y="7" width="12" height="12" rx="2.2" fill="#1769e0"></rect>
-            <rect x="7" y="29" width="12" height="12" rx="2.2" fill="#1769e0"></rect>
-            <path d="M29 29h5v5h-5zM36 29h5v5h-5zM29 36h5v5h-5zM36 36h5v5h-5z" fill="#15181d"></path>
-            <rect x="10.5" y="10.5" width="5" height="5" rx="1" fill="#fff"></rect>
-            <rect x="32.5" y="10.5" width="5" height="5" rx="1" fill="#fff"></rect>
-            <rect x="10.5" y="32.5" width="5" height="5" rx="1" fill="#fff"></rect>
-          </svg>
-        </span>
-        <span class="app-copy">
-          <strong>QR Maker</strong>
-          <span>Generate rounded white PNG QR codes from URLs.</span>
-        </span>
-      </a>
+        <a class="app-card prep-card" href="/meal-prep/" data-search="meal prep">
+          <span class="icon plain" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <rect x="7.5" y="8.5" width="33" height="31" rx="7.5" fill="#fff" stroke="#15181d" stroke-width="2.4"></rect>
+              <path d="M24 8.5v31M7.5 23.5h33" fill="none" stroke="#ececef" stroke-width="2.4"></path>
+              <circle cx="15.8" cy="16" r="2.8" fill="#f08a3c"></circle>
+              <circle cx="32.2" cy="16" r="2.8" fill="#15181d"></circle>
+              <path d="M17.5 32.5l4.4 4.5 9.8-11" fill="none" stroke="#d96b1a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </span>
+          <span>
+            <strong>Meal Prep</strong>
+            <span class="desc">Tap weekly meals on or off and total raw or cooked ingredients.</span>
+          </span>
+        </a>
+
+        <a class="app-card qr-card" href="/qr-code/" data-search="qr maker qr code">
+          <span class="icon plain" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <rect x="7" y="7" width="12" height="12" rx="2.2" fill="#15181d"></rect>
+              <rect x="29" y="7" width="12" height="12" rx="2.2" fill="#1769e0"></rect>
+              <rect x="7" y="29" width="12" height="12" rx="2.2" fill="#1769e0"></rect>
+              <path d="M29 29h5v5h-5zM36 29h5v5h-5zM29 36h5v5h-5zM36 36h5v5h-5z" fill="#15181d"></path>
+              <rect x="10.5" y="10.5" width="5" height="5" rx="1" fill="#fff"></rect>
+              <rect x="32.5" y="10.5" width="5" height="5" rx="1" fill="#fff"></rect>
+              <rect x="10.5" y="32.5" width="5" height="5" rx="1" fill="#fff"></rect>
+            </svg>
+          </span>
+          <span>
+            <strong>QR Maker</strong>
+            <span class="desc">Generate rounded white PNG QR codes from URLs.</span>
+          </span>
+        </a>
+      </div>
     </section>
+    <p class="empty" id="empty" hidden>No apps match.</p>
   </main>
+
   <script>
+    // A shortcut search: only its hash lives here, and the page it opens is derived from what was typed.
+    const HIDDEN_HASH = "4fadb1251e2887bead7fc4d83881ccbd47a243240d527bdd9c132b56c71626d2";
+    const $ = (id) => document.getElementById(id);
+    const search = $("search");
+    let loggedIn = false;
+    let hidden = null; // { query, card } while the typed text matches the shortcut
+
+    async function sha256(text) {
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    // Returns the shortcut page's path when `q` matches, otherwise null.
+    async function hiddenPath(q) {
+      if (loggedIn || !q || !window.crypto || !crypto.subtle) return null;
+      if ((await sha256("small-apps:key:" + q)) !== HIDDEN_HASH) return null;
+      return "/" + (await sha256("small-apps:path:" + q)).slice(0, 16) + "/";
+    }
+
+    // Builds a card for apps that arrive as data ({ name, desc, href, icon, cls }).
+    function card(app) {
+      const el = document.createElement("a");
+      el.className = "app-card " + (app.cls || "");
+      el.href = app.href;
+      el.dataset.search = (app.name + " " + (app.keywords || "")).toLowerCase();
+      el.innerHTML = `${app.icon}<span><strong></strong><span class="desc"></span></span>`;
+      el.querySelector("strong").textContent = app.name;
+      el.querySelector(".desc").textContent = app.desc;
+      return el;
+    }
+
+    const query = () => search.value.trim().toLowerCase();
+
+    // Shows matching cards; a section label shows only when a section above it is visible.
+    function applyFilter() {
+      const q = query();
+      let shown = 0;
+      let above = false;
+      document.querySelectorAll(".apps-section").forEach((section) => {
+        let any = false;
+        section.querySelectorAll(".app-card").forEach((el) => {
+          const match = el.dataset.hidden ? true : !q || el.dataset.search.includes(q);
+          el.hidden = !match;
+          if (match) { any = true; shown++; }
+        });
+        section.hidden = !any;
+        const label = section.querySelector(".section-label");
+        if (label) label.hidden = !above;
+        if (any) above = true;
+      });
+      $("empty").hidden = shown > 0;
+    }
+
+    async function updateHidden() {
+      const q = query();
+      const path = await hiddenPath(q);
+      if (q !== query()) return; // typing moved on while hashing
+      if (hidden && (!path || hidden.query !== q)) { hidden.card.remove(); hidden = null; }
+      if (path && !hidden) {
+        try {
+          const data = await (await fetch(path + "card.json")).json();
+          if (q !== query()) return;
+          const el = card({ ...data, href: path });
+          el.dataset.hidden = "1";
+          $("apps").append(el);
+          hidden = { query: q, card: el };
+        } catch {}
+      }
+      applyFilter();
+    }
+
+    search.addEventListener("input", () => { applyFilter(); updateHidden(); });
+    search.addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const path = await hiddenPath(query());
+        if (path) {
+          search.value = "";
+          search.blur();
+          location.href = path;
+        }
+      } else if (e.key === "Escape") {
+        search.value = "";
+        applyFilter();
+        updateHidden();
+      }
+    });
+
+    // With a session, the server hands back a module that adds the rest of the dashboard.
+    async function loadSession() {
+      try {
+        const res = await fetch("/api/me", { cache: "no-store" });
+        if (!res.ok) return;
+        const { module } = await res.json();
+        const mod = await import(module);
+        loggedIn = true;
+        mod.default({ card, refresh: applyFilter });
+      } catch {}
+    }
+
+    // Coming back (including from the back/forward cache) starts with an empty search.
+    window.addEventListener("pageshow", () => {
+      search.value = "";
+      if (hidden) { hidden.card.remove(); hidden = null; }
+      applyFilter();
+    });
+
+    loadSession();
+
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("/sw.js");

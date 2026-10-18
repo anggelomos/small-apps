@@ -21,16 +21,17 @@ This repo hosts small public apps for personal use. Each app must live in its ow
 - Before edits, inspect current files and preserve existing simple static patterns.
 - For each new app or update, validate core calculations/interactions locally where possible.
 - After finishing, run `git status --short`.
-- Before committing, pushing, or deploying, verify the changes locally with the user and ask for their approval.
-- After user approval, commit, push, and deploy every completed change.
+- Commit, push, and deploy every completed change.
 
 ## Deployment
-Use the Vercel-linked repo workflow:
-1. `git add ...`
-2. `git commit -m "type(app-name) - short message"`
-3. `git push`
-4. `npx vercel --prod --yes`
-5. If needed, point `ang-small-apps.vercel.app` at the latest deployment with `npx vercel alias set <deployment-url> ang-small-apps.vercel.app`.
+The Vercel project is connected to the GitHub repo, so pushing to `main` deploys to production:
+1. `npm test`
+2. `git add ...`
+3. `git commit -m "type(app-name) - short message"`
+4. `git push`
+5. Check the deployment is Ready (`npx vercel ls small-apps --prod`), then run `node scripts/check-live.mjs`.
+
+Private apps: see the README. Never commit secrets, and never put the hidden login keyword or path in public files or the README.
 
 Commit examples:
 - `feat(rice-cook) - add seasoning toggle`

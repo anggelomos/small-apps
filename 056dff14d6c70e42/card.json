@@ -1,0 +1,6 @@
+{
+  "name": "Login",
+  "desc": "Enter your code to see your private apps.",
+  "cls": "dark-card",
+  "icon": "<span class=\"icon plain\"><svg viewBox=\"0 0 48 48\"><rect x=\"11\" y=\"21\" width=\"26\" height=\"19\" rx=\"5\" fill=\"#15181d\"/><path d=\"M17 21v-4.5a7 7 0 0 1 14 0V21\" fill=\"none\" stroke=\"#15181d\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><circle cx=\"24\" cy=\"29.5\" r=\"2.6\" fill=\"#10a37f\"/><path d=\"M24 31v4\" stroke=\"#10a37f\" stroke-width=\"2.6\" stroke-linecap=\"round\"/></svg></span>"
+}

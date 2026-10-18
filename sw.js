@@ -1,4 +1,4 @@
-const CACHE_VERSION = "small-apps-v9";
+const CACHE_VERSION = "small-apps-v10";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -20,6 +20,9 @@ const APP_SHELL = [
   "/assets/shortcut-meal-prep-cook.png",
   "/assets/shortcut-meal-prep.png"
 ];
+
+// "/" plus each folder in the app shell, e.g. "/qr-code/".
+const CACHEABLE_PREFIXES = [...new Set(APP_SHELL.map((path) => path === "/" ? "/" : path.replace(/[^/]*$/, "")))];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -44,11 +47,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Only the app shell is cached; everything else (sessions, unknown paths) goes to the network.
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || !CACHEABLE_PREFIXES.some((prefix) => prefix === "/" ? url.pathname === "/" : url.pathname.startsWith(prefix))) {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request)
       .then((cached) => cached || fetch(event.request)
         .then((response) => {
           if (!response || response.status !== 200 || response.type !== "basic") {
+            return response;
+          }
+
+          // Never keep responses the server marks as uncacheable (they depend on the session).
+          if (/no-store/i.test(response.headers.get("cache-control") || "")) {
             return response;
           }
 

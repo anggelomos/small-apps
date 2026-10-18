@@ -1,0 +1,9 @@
+# Repo-only files that shouldn't be served by the static deployment.
+tests/
+scripts/
+output/
+.agents/
+.codex/
+.codex-remote-attachments/
+AGENTS.md
+Makefile

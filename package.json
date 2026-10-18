@@ -1,0 +1,11 @@
+{
+  "name": "small-apps",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.0.0"
+  }
+}
