@@ -248,6 +248,7 @@
       if (ok) {
         $("code-entry").hidden = true;
         $("code-ok").hidden = false;
+        try { localStorage.setItem("small-apps:session", "1"); } catch {} // the dashboard waits for its cards
         setTimeout(() => location.replace("/"), SUCCESS_DELAY_MS);
       } else {
         digitsEl.classList.add("shake");

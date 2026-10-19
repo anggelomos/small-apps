@@ -12,6 +12,10 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <script>
+    // Had a session last time: keep the page hidden until the session check is done, so cards don't jump.
+    try { if (localStorage.getItem("small-apps:session")) document.documentElement.classList.add("waiting"); } catch {}
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -43,7 +47,9 @@
       width: min(100%, 64rem);
       margin: 0 auto;
       padding: 1.25rem 1.25rem 5rem;
+      transition: opacity 160ms ease;
     }
+    .waiting main { opacity: 0; }
 
     h1, h2, p { margin: 0; }
 
@@ -389,15 +395,24 @@
     });
 
     // With a session, the server hands back a module that adds the rest of the dashboard.
+    // Remembers the outcome so the next visit knows whether to wait for it.
+    const SESSION_KEY = "small-apps:session";
+    const MAX_WAIT_MS = 1500;
+    const reveal = () => document.documentElement.classList.remove("waiting");
+    setTimeout(reveal, MAX_WAIT_MS);
+
     async function loadSession() {
       try {
         const res = await fetch("/api/me", { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) { localStorage.removeItem(SESSION_KEY); return; }
         const { module } = await res.json();
         const mod = await import(module);
         loggedIn = true;
         mod.default({ card, refresh: applyFilter });
-      } catch {}
+        localStorage.setItem(SESSION_KEY, "1");
+      } catch {} finally {
+        reveal();
+      }
     }
 
     // Coming back (including from the back/forward cache) starts with an empty search.

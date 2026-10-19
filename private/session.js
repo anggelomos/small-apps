@@ -132,6 +132,7 @@ export default function init({ card, refresh }) {
   yes.onclick = async () => {
     yes.disabled = true;
     try {
+      localStorage.removeItem("small-apps:session");
       await fetch("/api/logout", { method: "POST" });
     } finally {
       location.reload();
