@@ -4,6 +4,8 @@ import { get } from "@vercel/blob";
 import { sessionFromRequest } from "../_lib/session.js";
 
 export const AUDIO_PATHNAME = "morning-visualization/audio.mp3";
+// Its own store, connected with a prefix so it doesn't clash with the project's other BLOB_READ_WRITE_TOKEN.
+export const TOKEN_ENV = "MORNING_VISUALIZATION_READ_WRITE_TOKEN";
 const PASS_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
 
 export function audioHandler(getBlob = get) {
@@ -13,7 +15,9 @@ export function audioHandler(getBlob = get) {
     const range = request.headers.get("range");
     let result;
     try {
-      result = await getBlob(AUDIO_PATHNAME, { access: "private", useCache: false, headers: range ? { range } : {} });
+      result = await getBlob(AUDIO_PATHNAME, {
+        access: "private", useCache: false, token: process.env[TOKEN_ENV], headers: range ? { range } : {},
+      });
     } catch (error) {
       const status = /\b416\b/.test(error?.message) ? 416 : 502;
       return new Response(null, { status, headers: { "cache-control": "no-store" } });

@@ -7,6 +7,7 @@ import { COOKIE_NAME, signSession } from "../api/_lib/session.js";
 
 const SESSION_SECRET = "test-session-secret";
 process.env.SESSION_SECRET = SESSION_SECRET;
+process.env.MORNING_VISUALIZATION_READ_WRITE_TOKEN = "test-blob-token";
 
 const AUDIO = "/api/morning-visualization/audio";
 const request = (token, headers = {}) => new Request("https://site.test" + AUDIO, {
@@ -46,6 +47,7 @@ test("audio: streams the private blob, uncached", async () => {
   assert.equal(res.headers.get("cache-control"), "private, no-store");
   assert.equal(calls[0].pathname, AUDIO_PATHNAME);
   assert.equal(calls[0].options.access, "private");
+  assert.equal(calls[0].options.token, "test-blob-token");
   assert.deepEqual(calls[0].options.headers, {});
 });
 
