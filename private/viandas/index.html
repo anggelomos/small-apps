@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Viandas Tottis</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23fff'/%3E%3Ctext x='24' y='33' font-size='26' text-anchor='middle'%3E%F0%9F%8D%B1%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --ink: #0a0a0a;
+      --muted: #666666;
+      --faint: #9a9a9a;
+      --line: #e7e7e7;
+      --accent: #10a37f;
+      --accent-soft: #f0fbf7;
+      --amber: #b25e09;
+      --amber-soft: #fff6ea;
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.06);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button { font: inherit; color: inherit; }
+
+    .page {
+      width: min(100%, 64rem);
+      margin: 0 auto;
+      padding: 1.25rem 1.25rem calc(8rem + env(safe-area-inset-bottom));
+    }
+
+    .back {
+      display: inline-flex;
+      padding: 0.45rem 0.2rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-decoration: none;
+    }
+    .back:hover, .back:focus-visible { color: var(--ink); outline: 0; }
+
+    header { display: grid; gap: 0.45rem; padding: 1.4rem 0 1.1rem; }
+    h1 { font-size: clamp(2rem, 8vw, 2.6rem); line-height: 1.05; font-weight: 760; }
+    .sub { color: var(--muted); font-size: 1rem; }
+
+    /* ---------- Tabs ---------- */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem;
+      padding: 0.25rem;
+      margin-bottom: 1.1rem;
+      border: 1px solid var(--line);
+      border-radius: 0.85rem;
+      background: #fafafa;
+    }
+    .tab {
+      height: 2.5rem;
+      border: 0;
+      border-radius: 0.65rem;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 0 0 1px var(--line); }
+
+    /* ---------- Summary ---------- */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-bottom: 1.1rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      box-shadow: var(--shadow);
+    }
+    .stat { padding: 0.85rem 0.9rem; }
+    .stat + .stat { border-left: 1px solid var(--line); }
+    .stat b { display: block; font-size: 1.35rem; font-weight: 720; font-variant-numeric: tabular-nums; }
+    .stat span { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+    .summary .note {
+      grid-column: 1 / -1;
+      padding: 0.7rem 0.9rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .section-label {
+      margin: 1.4rem 0 0.7rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* ---------- Days: header + a row of dish tiles ---------- */
+    .days { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .day { min-width: 0; padding: 1.1rem 0 1.2rem; border-top: 1px solid var(--line); }
+    .day:first-child { border-top: 0; padding-top: 0.4rem; }
+    .day-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+    .date { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.15rem 0.5rem; }
+    .date b { font-size: 1.15rem; font-weight: 720; white-space: nowrap; }
+    .day.skipped .date b { color: var(--faint); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: #f4f4f5;
+      color: #555;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tag.fav { background: var(--accent-soft); color: #0b7a5f; }
+    .tag.sexto { background: #f2f4ff; color: #3b4fc4; }
+    .tag.veg { background: #f3faea; color: #4d7c0f; }
+    .tag.warn { background: var(--amber-soft); color: var(--amber); }
+
+    /* Casa / Oficina */
+    .addr {
+      flex: none;
+      display: flex;
+      padding: 0.2rem;
+      border: 1px solid var(--line);
+      border-radius: 0.7rem;
+      background: #fafafa;
+    }
+    .addr button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      height: 2.1rem;
+      padding: 0 0.6rem;
+      border: 0;
+      border-radius: 0.5rem;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .addr button svg { width: 0.95rem; height: 0.95rem; }
+    .addr button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 0 0 1px var(--line); }
+    .day.skipped .addr { opacity: 0.4; pointer-events: none; }
+
+    /* Skip switch */
+    .skip {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 3.4rem;
+      height: 2.6rem;
+      margin-right: -0.35rem;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+    .switch {
+      position: relative;
+      width: 2.75rem;
+      height: 1.6rem;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: background 160ms ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 0.2rem;
+      left: 1.35rem;
+      width: 1.2rem;
+      height: 1.2rem;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: left 160ms ease;
+    }
+    .skip[aria-checked="false"] .switch { background: #d6d6d6; }
+    .skip[aria-checked="false"] .switch::after { left: 0.2rem; }
+    .skip:disabled { cursor: default; opacity: 0.35; }
+
+    /* Dish tiles: every option visible at once, no sideways scroll. 4 dishes wrap 2x2 on phones. */
+    .dishes {
+      display: grid;
+      grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+    @media (max-width: 599px) { .dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .dish {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      padding: 0.6rem 0.65rem;
+      border: 1px solid var(--line);
+      border-radius: 0.8rem;
+      background: var(--surface);
+      text-align: left;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.035);
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+    }
+    .dish:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .dish[aria-checked="true"] {
+      border-color: var(--accent);
+      background: #fbfffd;
+      box-shadow: inset 0 0 0 1px var(--accent), 0 10px 26px rgba(16, 163, 127, 0.12);
+    }
+    .dish .name {
+      padding-right: 1.3rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      line-height: 1.28;
+    }
+    .dish .detail { color: var(--muted); font-size: 0.74rem; line-height: 1.3; }
+    .dish .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: auto; }
+    .dish .tags:empty { display: none; }
+    .dish .tag { padding: 0.12rem 0.4rem; font-size: 0.68rem; }
+    .tick {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      display: grid;
+      place-items: center;
+      width: 1.15rem;
+      height: 1.15rem;
+      border: 2px solid #d4d4d4;
+      border-radius: 50%;
+    }
+    .dish[aria-checked="true"] .tick { border-color: var(--accent); background: var(--accent); }
+    .tick svg { width: 0.8rem; height: 0.8rem; opacity: 0; }
+    .dish[aria-checked="true"] .tick svg { opacity: 1; }
+    .day.skipped .dish { opacity: 0.45; box-shadow: none; }
+
+    .closed-note { color: var(--muted); font-size: 0.9rem; }
+
+    /* ---------- Bottom bar ---------- */
+    .bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .bar-inner { width: min(100%, 61.5rem); margin: 0 auto; display: flex; align-items: center; gap: 1rem; }
+    .bar-text { flex: 1; min-width: 0; }
+    .bar-text b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    .bar-text span { display: block; color: var(--muted); font-size: 0.82rem; }
+    .btn {
+      min-height: 3.25rem;
+      padding: 0 1.4rem;
+      border: 1px solid var(--line);
+      border-radius: 0.9rem;
+      background: var(--surface);
+      font-size: 1rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .btn.primary { min-width: 8.5rem; border-color: var(--ink); background: var(--ink); color: #fff; }
+    .btn.primary:disabled { opacity: 0.35; cursor: default; }
+    .btn.busy { opacity: 0.6; pointer-events: none; }
+    .btn.full { width: 100%; }
+
+    /* ---------- Sent / waiting states ---------- */
+    .panel {
+      padding: 1.25rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      box-shadow: var(--shadow);
+    }
+    .panel h2 { font-size: 1.25rem; font-weight: 720; margin-bottom: 0.35rem; }
+    .panel > p { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+    .panel.warn { border-color: #f1d7b5; background: var(--amber-soft); box-shadow: none; margin-bottom: 1rem; }
+    .panel.warn h2 { font-size: 1rem; color: var(--amber); }
+    .panel.warn .btn { margin-top: 0.8rem; min-height: 2.6rem; }
+    .check {
+      display: grid;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      margin-bottom: 0.9rem;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pop 320ms cubic-bezier(.2, .9, .3, 1.3);
+    }
+    .check svg { width: 1.5rem; height: 1.5rem; }
+    @keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .steps { display: grid; gap: 0.9rem; margin-top: 1.2rem; padding: 0; list-style: none; }
+    .steps li { display: flex; gap: 0.75rem; font-size: 0.93rem; line-height: 1.4; }
+    .steps li::before {
+      content: "";
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+      margin-top: 0.3rem;
+      border: 2px solid #d0d0d0;
+      border-radius: 50%;
+    }
+    .steps li.done::before { border-color: var(--accent); background: var(--accent); }
+    .steps li.now::before { border-color: var(--accent); }
+    .steps li span { color: var(--muted); }
+    .steps li.done, .steps li.now { color: var(--ink); }
+    .steps li:not(.done):not(.now) { color: var(--muted); }
+
+    .list { display: grid; margin-top: 0.4rem; }
+    .row {
+      display: flex;
+      gap: 0.85rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 0.93rem;
+      line-height: 1.35;
+    }
+    .row:last-child { border-bottom: 0; }
+    .row .d { flex: none; width: 3.6rem; color: var(--muted); font-weight: 600; }
+    .row .n { min-width: 0; }
+    .row.off .n { color: var(--faint); }
+    .row .where { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.2rem; color: var(--muted); font-size: 0.8rem; }
+    .row .where svg { width: 0.85rem; height: 0.85rem; }
+
+    /* ---------- History ---------- */
+    .favs { display: grid; gap: 0.15rem; }
+    .fav-row { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.55rem 0; border-bottom: 1px solid #f0f0f0; font-size: 0.93rem; }
+    .fav-row:last-child { border-bottom: 0; }
+    .fav-row .n { flex: 1; min-width: 0; }
+    .fav-row b { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+
+    .week {
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      margin-bottom: 0.7rem;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.035);
+    }
+    .week summary {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.95rem 1rem;
+      cursor: pointer;
+      list-style: none;
+    }
+    .week summary::-webkit-details-marker { display: none; }
+    .week summary .t { flex: 1; }
+    .week summary .t b { display: block; font-size: 1rem; }
+    .week summary .t span { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.84rem; }
+    .week summary .chev { color: var(--faint); transition: transform 160ms ease; }
+    .week[open] summary .chev { transform: rotate(90deg); }
+    .week .list { padding: 0 1rem 0.5rem; margin: 0; }
+
+    .muted-empty { color: var(--muted); font-size: 0.93rem; padding: 0.5rem 0; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(6.5rem + env(safe-area-inset-bottom));
+      z-index: 20;
+      transform: translateX(-50%);
+      padding: 0.6rem 1rem;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      animation: rise 200ms ease;
+    }
+    @keyframes rise { from { transform: translate(-50%, 10px); opacity: 0; } }
+
+    @media (min-width: 760px) {
+      .page { padding-top: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="/">← Small Apps</a>
+    <header>
+      <h1>Viandas Tottis</h1>
+      <p class="sub" id="sub">Cargando…</p>
+    </header>
+
+    <div class="tabs" role="tablist" id="tabs" hidden>
+      <button class="tab" role="tab" type="button" data-tab="week" aria-selected="true">Esta semana</button>
+      <button class="tab" role="tab" type="button" data-tab="history" aria-selected="false">Historial</button>
+    </div>
+
+    <section id="tab-week">
+      <div id="state-waiting" hidden></div>
+      <div id="state-sent" hidden></div>
+      <div id="state-open" hidden>
+        <div class="summary" id="summary"></div>
+        <div class="days" id="days"></div>
+      </div>
+    </section>
+
+    <section id="tab-history" hidden></section>
+  </div>
+
+  <div class="bar" id="bar" hidden>
+    <div class="bar-inner">
+      <div class="bar-text"><b id="bar-main"></b><span id="bar-sub"></span></div>
+      <button class="btn primary" type="button" id="done">Listo</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module">
+    import { ADDRESSES, DEFAULT_ADDRESS, counts as countPicks, isClosed, plan, preselect } from "./logic.js";
+
+    // ---------- Constants ----------
+    const API = "/api/viandas";
+    const MENU_PUBLISH = "domingo a las 9:00";
+    const SOON_HOURS = 3; // flag a day's cutoff when it's this close
+    const DRAFT_KEY = "viandas.draft"; // unsent picks survive a reload: { week, picks, addr }
+    const ADDR_ICON = {
+      casa: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h12V9.5"/></svg>`,
+      oficina: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10.5 20v-3h3v3"/></svg>`,
+    };
+    const TICK = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+    const DAY_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const DAY_LONG = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const money = (n) => "$" + n.toLocaleString("es-UY");
+    const dayOf = (iso) => new Date(iso + "T12:00:00-03:00");
+    const shortDate = (iso) => { const d = dayOf(iso); return `${DAY_SHORT[d.getDay()]} ${d.getDate()}`; };
+    const hhmm = (d) => d.toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Montevideo" });
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+    function weekRange(iso) {
+      const a = dayOf(iso), b = new Date(a.getTime() + 6 * 864e5);
+      return a.getMonth() === b.getMonth()
+        ? `${a.getDate()} al ${b.getDate()} de ${MONTHS[a.getMonth()]}`
+        : `${a.getDate()} de ${MONTHS[a.getMonth()]} al ${b.getDate()} de ${MONTHS[b.getMonth()]}`;
+    }
+
+    // ---------- State (from GET /api/viandas) ----------
+    let data = null;     // { menu, choices, order, history, notified? }
+    let picks = {};      // date -> dish id | null (skipped)
+    let lastPick = {};   // date -> dish id, so turning a day back on restores it
+    let addr = {};       // date -> "casa" | "oficina"
+    let editing = false; // choices were sent, but the user is changing them
+    let tab = "week";
+    let favs = {};
+    let skew = 0;        // server clock minus this device's clock; the server decides what's closed
+
+    const now = () => Date.now() + skew;
+    const closed = (day) => isClosed(day, now());
+    const activeDays = () => data.menu.days.filter((d) => !closed(d) && picks[d.date]);
+    const sentCount = () => Object.values(data.choices?.days || {}).filter(Boolean).length;
+
+    function initPicks() {
+      picks = {}; lastPick = {}; addr = {};
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      const usable = draft && draft.week === data.menu.week ? draft : null;
+      for (const day of data.menu.days) {
+        const pre = preselect(day, favs).id;
+        const sent = data.choices?.days?.[day.date];
+        let pick = sent !== undefined ? (sent && sent.dishId) : pre;
+        if (usable && usable.picks[day.date] !== undefined) pick = usable.picks[day.date];
+        if (pick && !day.dishes.some((d) => d.id === pick)) pick = pre;
+        picks[day.date] = pick;
+        lastPick[day.date] = pick || pre;
+        addr[day.date] = (usable && usable.addr[day.date]) || (sent && sent.address) || DEFAULT_ADDRESS;
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ week: data.menu.week, picks, addr }));
+    }
+
+    // ---------- Render ----------
+    function tagsFor(day, dish) {
+      const c = favs[dish.name] || 0;
+      const pre = preselect(day, favs);
+      const out = [];
+      if (c) out.push(`<span class="tag fav">★ Elegido ${c === 1 ? "1 vez" : c + " veces"}</span>`);
+      else if (pre.why === "sexto" && pre.id === dish.id) out.push(`<span class="tag sexto">Sugerencia de Sexto</span>`);
+      if (dish.veggie) out.push(`<span class="tag veg">🌱 Veggie</span>`);
+      return out.join("");
+    }
+
+    function renderSummary() {
+      const { menu } = data;
+      // Days that already closed keep what was sent; they still count toward the order.
+      const closedSent = menu.days.filter((d) => closed(d) && data.choices?.days?.[d.date]).length;
+      const p = plan(menu, activeDays().length + closedSent);
+      const exp = menu.cupos.expires ? dayOf(menu.cupos.expires) : null;
+      const expires = exp ? ` (vencen ${exp.getDate()}/${exp.getMonth() + 1})` : "";
+      let note;
+      if (!p.count) note = "No hay viandas marcadas esta semana.";
+      else if (!p.rest) note = `Usás ${plural(p.used, "cupo", "cupos")}. Te ${p.left === 1 ? "queda 1 cupo" : `quedan ${p.left} cupos`}${expires}.`;
+      else if (p.buy) note = `${p.used ? `Usás ${plural(p.used, "cupo", "cupos")} y comprás` : "Comprás"} la cuponera de ${p.buy.size} (${money(p.buy.price)}). Te ${p.left === 1 ? "queda 1 cupo" : `quedan ${p.left} cupos`} para la próxima.`;
+      else note = `No hay cuponera que cubra ${p.rest}: se pagan sueltas.`;
+      $("summary").innerHTML = `
+        <div class="stat"><b>${p.count}</b><span>${p.count === 1 ? "vianda" : "viandas"}</span></div>
+        <div class="stat"><b>${p.have}</b><span>cupos disponibles</span></div>
+        <div class="stat"><b>${money(p.pay)}</b><span>a pagar (estimado)</span></div>
+        <p class="note">${note}</p>`;
+      $("bar-main").textContent = p.count ? `${plural(p.count, "vianda", "viandas")} · ${money(p.pay)}` : "Sin viandas";
+      $("bar-sub").textContent = p.buy ? `Cuponera de ${p.buy.size}${p.used ? ` + ${plural(p.used, "cupo", "cupos")}` : ""}` : p.count && !p.rest ? "Todo con cupos" : p.count ? "Sin cuponera" : "Marcá al menos un día";
+      $("done").disabled = !activeDays().length;
+    }
+
+    function renderDays() {
+      $("days").replaceChildren(...data.menu.days.map((day) => {
+        const isDayClosed = closed(day);
+        const on = !isDayClosed && !!picks[day.date];
+        const cutoff = new Date(day.cutoff);
+        const soon = !isDayClosed && cutoff - now() < SOON_HOURS * 36e5;
+        const d = dayOf(day.date);
+        const el = document.createElement("section");
+        el.className = "day" + (on ? "" : " skipped");
+
+        el.innerHTML = `
+          <div class="day-head">
+            <span class="date"><b>${DAY_LONG[d.getDay()]} ${d.getDate()}</b>${isDayClosed ? `<span class="tag">Cerrado</span>` : soon ? `<span class="tag warn">Cierra ${hhmm(cutoff)}</span>` : ""}</span>
+            ${isDayClosed ? "" : `<div class="addr" role="group" aria-label="Dirección">${Object.entries(ADDRESSES).map(([k, label]) =>
+              `<button type="button" data-addr="${k}" aria-pressed="${addr[day.date] === k}">${ADDR_ICON[k]}${label}</button>`).join("")}</div>`}
+            <button class="skip" type="button" role="switch" aria-checked="${on}" aria-label="Pedir ${DAY_LONG[d.getDay()]}" ${isDayClosed ? "disabled" : ""}>
+              <span class="switch"></span>
+            </button>
+          </div>`;
+
+        if (isDayClosed) {
+          const sent = data.choices?.days?.[day.date];
+          el.insertAdjacentHTML("beforeend", `<p class="closed-note">${sent ? `Pedido: ${esc(sent.dish)} · ${ADDRESSES[sent.address]}` : "Ya cerró el pedido para este día."}</p>`);
+          return el;
+        }
+
+        const row = document.createElement("div");
+        row.className = "dishes";
+        row.style.setProperty("--n", day.dishes.length);
+        row.setAttribute("role", "radiogroup");
+        row.setAttribute("aria-label", DAY_LONG[d.getDay()]);
+        for (const o of day.dishes) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "dish";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", on && o.id === picks[day.date]);
+          b.innerHTML = `<span class="tick">${TICK}</span><span class="name">${esc(o.name)}</span>${o.detail ? `<span class="detail">${esc(o.detail)}</span>` : ""}<span class="tags">${tagsFor(day, o)}</span>`;
+          // Tapping the picked dish keeps it; tapping any dish on a skipped day turns the day back on.
+          b.onclick = () => { picks[day.date] = lastPick[day.date] = o.id; persist(); render(); };
+          row.appendChild(b);
+        }
+        el.appendChild(row);
+
+        el.querySelectorAll("[data-addr]").forEach((b) => (b.onclick = () => { addr[day.date] = b.dataset.addr; persist(); render(); }));
+        el.querySelector(".skip").onclick = () => {
+          picks[day.date] = picks[day.date] ? null : lastPick[day.date];
+          persist(); render();
+        };
+        return el;
+      }));
+    }
+
+    function weekRows(days, dates) {
+      return dates.map((date) => {
+        const pick = days[date];
+        return `<div class="row ${pick ? "" : "off"}"><span class="d">${shortDate(date)}</span><span class="n">${pick
+          ? `${esc(pick.dish)}${pick.address ? `<span class="where">${ADDR_ICON[pick.address] || ""}${esc(ADDRESSES[pick.address] || pick.address)}</span>` : ""}`
+          : "Sin vianda"}</span></div>`;
+      }).join("");
+    }
+
+    function steps(order, sentAt) {
+      const status = order?.status;
+      const at = (i) => ["cart", "awaiting_payment", "confirmed"].indexOf(status) >= i;
+      const cls = (done, now) => (done ? "done" : now ? "now" : "");
+      const total = order?.total != null ? ` <span>· ${money(order.total)}</span>` : "";
+      return `<ol class="steps">
+        <li class="done"><div>Elecciones guardadas <span>· ${DAY_SHORT[sentAt.getDay()]} ${hhmm(sentAt)}</span></div></li>
+        <li class="${cls(at(0), !status)}"><div>Sexto carga el carrito en Tottis</div></li>
+        <li class="${cls(at(1), status === "cart")}"><div>Te manda el resumen y el monto${at(1) ? total : ""}</div></li>
+        <li class="${cls(at(2), status === "awaiting_payment")}"><div>Transferís y le pasás el comprobante</div></li>
+        <li class="${cls(at(2), false)}"><div>Sexto confirma el pedido</div></li>
+      </ol>`;
+    }
+
+    function renderSent() {
+      const { choices, order, menu } = data;
+      const p = choices.plan;
+      const confirmed = order?.status === "confirmed";
+      const amount = order?.total != null ? money(order.total) : `${money(p.pay)} estimado`;
+      const next = confirmed ? "Pedido confirmado."
+        : order?.status === "awaiting_payment" ? "Transferí y pasale el comprobante a Sexto por Grok Bot."
+        : "Sexto te escribe por Grok Bot con el total para transferir.";
+      const lead = `${plural(p.count, "vianda", "viandas")} · ${amount}. ${next}`;
+      $("state-sent").innerHTML = `
+        ${data.notified === false ? `<div class="panel warn">
+          <h2>No se pudo avisar a Sexto</h2>
+          <p>Tus elecciones quedaron guardadas. Probá de nuevo o avisale por Grok Bot.</p>
+          <button class="btn" type="button" id="resend">Avisar de nuevo</button>
+        </div>` : ""}
+        <div class="panel">
+          <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h2>${confirmed ? "Pedido confirmado" : "Enviado a Sexto"}</h2>
+          <p>${lead}</p>
+          ${order?.note ? `<p style="margin-top:0.5rem">${esc(order.note)}</p>` : ""}
+          ${steps(order, new Date(choices.sentAt))}
+        </div>
+        <h3 class="section-label">Tu semana</h3>
+        <div class="list">${weekRows(choices.days, menu.days.map((d) => d.date))}</div>
+        ${confirmed || menu.days.every(closed) ? "" : `<div style="margin-top:1.4rem"><button class="btn full" type="button" id="edit">Cambiar elecciones</button></div>`}`;
+      if ($("edit")) $("edit").onclick = () => { editing = true; initPicks(); render(); window.scrollTo(0, 0); };
+      if ($("resend")) $("resend").onclick = () => send($("resend"), choicesToPayload(choices));
+    }
+
+    function renderWaiting() {
+      const last = data.history[0];
+      $("state-waiting").innerHTML = `
+        <div class="panel">
+          <h2>El menú todavía no está</h2>
+          <p>Sexto lo carga el ${MENU_PUBLISH}. Te avisa por Grok Bot.</p>
+        </div>
+        ${last ? `<h3 class="section-label">Semana pasada · ${weekRange(last.week)}</h3>
+          <div class="list">${weekRows(last.days, Object.keys(last.days).sort())}</div>` : ""}`;
+    }
+
+    function renderHistory() {
+      const top = Object.entries(favs).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const weeks = data.history.map((w) => {
+        const n = Object.values(w.days).filter(Boolean).length;
+        const paid = w.order?.total ?? w.plan?.pay ?? 0;
+        return `<details class="week">
+          <summary><span class="t"><b>${weekRange(w.week)}</b><span>${plural(n, "vianda", "viandas")} · ${paid ? money(paid) : "con cupos"}</span></span><span class="chev">›</span></summary>
+          <div class="list">${weekRows(w.days, Object.keys(w.days).sort())}</div>
+        </details>`;
+      }).join("");
+      $("tab-history").innerHTML = data.history.length ? `
+        <h3 class="section-label" style="margin-top:0.3rem">Más elegidos</h3>
+        <div class="favs">${top.map(([n, k]) => `<div class="fav-row"><span class="n">${esc(n)}</span><b>×${k}</b></div>`).join("")}</div>
+        <h3 class="section-label">Semanas</h3>
+        ${weeks}` : `<p class="muted-empty">Todavía no hay semanas guardadas. Después de tu primer pedido aparecen acá.</p>`;
+    }
+
+    function render() {
+      document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === tab));
+      $("tabs").hidden = false;
+      $("tab-week").hidden = tab !== "week";
+      $("tab-history").hidden = tab !== "history";
+
+      const waiting = !data.menu;
+      const sent = !waiting && data.choices && !editing;
+      $("sub").textContent = waiting ? "Pedido semanal" : `Semana del ${weekRange(data.menu.week)}`;
+      $("state-waiting").hidden = !waiting;
+      $("state-sent").hidden = !sent;
+      $("state-open").hidden = waiting || sent;
+      $("bar").hidden = tab !== "week" || waiting || sent;
+      $("done").textContent = editing ? "Reenviar" : "Listo";
+
+      if (tab === "history") renderHistory();
+      else if (waiting) renderWaiting();
+      else if (sent) renderSent();
+      else { renderSummary(); renderDays(); }
+    }
+
+    // ---------- Listo: save choices + webhook to Sexto (server side) ----------
+    function choicesToPayload(choices) {
+      const days = {};
+      for (const [date, pick] of Object.entries(choices.days)) days[date] = pick && { dishId: pick.dishId, address: pick.address };
+      return { week: choices.week, days };
+    }
+
+    function currentPayload() {
+      const days = {};
+      for (const day of data.menu.days) days[day.date] = !closed(day) && picks[day.date] ? { dishId: picks[day.date], address: addr[day.date] } : null;
+      return { week: data.menu.week, days };
+    }
+
+    async function send(btn, payload) {
+      const label = btn.textContent;
+      btn.classList.add("busy");
+      btn.textContent = "Enviando…";
+      try {
+        const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error(res.status === 409 ? "El pedido ya está confirmado" : "");
+        const body = await res.json();
+        data.choices = body.choices;
+        data.order = null;
+        data.notified = body.notified;
+        editing = false;
+        localStorage.removeItem(DRAFT_KEY);
+        render();
+        window.scrollTo(0, 0);
+      } catch (err) {
+        toast(err.message || "No se pudo guardar. Probá de nuevo.");
+      } finally {
+        btn.classList.remove("busy");
+        btn.textContent = label;
+      }
+    }
+
+    $("done").onclick = () => send($("done"), currentPayload());
+    document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => { tab = t.dataset.tab; render(); window.scrollTo(0, 0); }));
+
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.hidden = false;
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => (t.hidden = true), 2400);
+    }
+
+    // ---------- Boot ----------
+    fetch(API, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((d) => {
+        data = d;
+        skew = Date.parse(d.now) - Date.now();
+        favs = countPicks(data.history);
+        if (data.menu) initPicks();
+        render();
+      })
+      .catch(() => { $("sub").textContent = "No se pudo cargar. Recargá la página."; });
+  </script>
+</body>
+</html>

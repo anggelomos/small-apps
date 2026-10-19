@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "week": "2026-10-19",
+  "updatedAt": "2026-10-18T09:00:00-03:00",
+  "source": "https://tottis.enviandate.com/",
+  "pricePerVianda": 380,
+  "cupos": { "available": 4, "expires": "2026-12-18" },
+  "cuponeras": [
+    { "size": 5, "price": 1800 }, { "size": 10, "price": 3500 }, { "size": 20, "price": 6800 },
+    { "size": 40, "price": 13000 }, { "size": 60, "price": 18600 }, { "size": 80, "price": 24000 }
+  ],
+  "days": [
+    { "date": "2026-10-19", "cutoff": "2026-10-18T22:00:00-03:00", "suggested": "lun-2", "dishes": [
+      { "id": "lun-1", "name": "Pastel de pollo con puré de calabaza y boniato" },
+      { "id": "lun-2", "name": "Pollo al curry con arroz" },
+      { "id": "lun-3", "name": "Ensalada mediterránea", "detail": "mix de verdes, morrones asados, zucchini asado, pepino, cebolla colorada, palta, bondiola, queso dambo, dip de soja y nueces" },
+      { "id": "lun-4", "name": "Omelette caprese con quinoa y verduras al horno", "veggie": true } ] },
+    { "date": "2026-10-20", "cutoff": "2026-10-19T22:00:00-03:00", "suggested": "mar-1", "dishes": [
+      { "id": "mar-1", "name": "Muslo de pollo al limón con cremoso de papa" },
+      { "id": "mar-2", "name": "Wrap de bondiola braseada con papas y boniatos al horno" },
+      { "id": "mar-3", "name": "Poke de atún rojo Tropical", "detail": "mix de verdes, cebolla colorada, pepino, zanahoria, ananá, palta, queso crema, salmón fresco y dip de soja" },
+      { "id": "mar-4", "name": "Wrap de quinoa y verduras con papas y boniatos al horno", "veggie": true } ] },
+    { "date": "2026-10-21", "cutoff": "2026-10-20T22:00:00-03:00", "suggested": "mie-1", "dishes": [
+      { "id": "mie-1", "name": "Milanesa de carne con arroz primavera y dip de salsa criolla" },
+      { "id": "mie-2", "name": "Ñoquis de papa con salsa caruso" },
+      { "id": "mie-3", "name": "Merluza al horno con puré de calabaza y zanahoria" },
+      { "id": "mie-4", "name": "Milanesa de soja con arroz primavera y dip de soja", "veggie": true } ] },
+    { "date": "2026-10-22", "cutoff": "2026-10-21T22:00:00-03:00", "suggested": "jue-1", "dishes": [
+      { "id": "jue-1", "name": "Vacío al horno con papas a la provenzal" },
+      { "id": "jue-2", "name": "Classic Burger con papas al horno" },
+      { "id": "jue-3", "name": "Poke de salmón", "detail": "arroz sushi, repollo colorado, pepino, zanahoria, palta, queso crema, salmón fresco y dip de soja" },
+      { "id": "jue-4", "name": "Hamburguesa de lentejas al plato con papas al horno", "veggie": true } ] },
+    { "date": "2026-10-23", "cutoff": "2026-10-22T22:00:00-03:00", "suggested": "vie-2", "dishes": [
+      { "id": "vie-1", "name": "Hamburguesa de ternera al plato con papas al horno" },
+      { "id": "vie-2", "name": "Hamburguesa de lentejas caprese al plato con papas al horno", "veggie": true } ] },
+    { "date": "2026-10-24", "cutoff": "2026-10-23T22:00:00-03:00", "suggested": "sab-2", "dishes": [
+      { "id": "sab-1", "name": "Tortilla de papa con ensalada de rúcula, zanahoria y tomate" },
+      { "id": "sab-2", "name": "Bola de lomo a la plancha con arroz y verduras asadas" } ] },
+    { "date": "2026-10-25", "cutoff": "2026-10-24T22:00:00-03:00", "suggested": "dom-1", "dishes": [
+      { "id": "dom-1", "name": "Spaghetti con pesto y cubitos de suprema" },
+      { "id": "dom-2", "name": "Bondiola BBQ al horno con puré de boniato y zanahoria" } ] }
+  ]
+}
