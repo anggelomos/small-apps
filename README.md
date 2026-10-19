@@ -20,12 +20,25 @@ Private apps live under `private/` and only show up after logging in with a code
 - `api/me.js` tells the dashboard it's logged in, and the dashboard then loads `private/session.js` (private app cards, the logout button).
 - A Vercel Firewall rate-limit rule allows 5 `POST /api/login` requests per 10 minutes per IP.
 
-Environment variables (Vercel, Production, sensitive): `TOTP_SECRET` (base32) and `SESSION_SECRET`.
+Environment variables (Vercel, Production, sensitive): `TOTP_SECRET` (base32) and `SESSION_SECRET`. `BLOB_READ_WRITE_TOKEN` comes from the connected Blob store.
 
 ### Add a private app
 
 1. Create `private/{app-name}/index.html` with `<meta name="robots" content="noindex, nofollow">`.
 2. Add its card to `PRIVATE_APPS` in `private/session.js`.
+3. If it needs private API routes, add them to the `middleware.js` matcher and check the session in the function too.
+
+### Morning visualization audio
+
+The MP3 lives in a private Vercel Blob store (`small-apps-private`, connected to the project as `BLOB_READ_WRITE_TOKEN`) at `morning-visualization/audio.mp3`. It has no public URL: `api/morning-visualization/audio.js` streams it to logged-in sessions only, with Range support for seeking. It's never committed, and the service worker never caches it.
+
+To replace it (the app always plays the current file):
+
+```sh
+npx vercel env pull /tmp/sa.env --environment production
+BLOB_READ_WRITE_TOKEN=$(grep ^BLOB_READ_WRITE_TOKEN= /tmp/sa.env | cut -d= -f2- | tr -d '"') node scripts/upload-morning-visualization.mjs path/to/audio.mp3
+shred -u /tmp/sa.env
+```
 
 ### Log out everywhere
 

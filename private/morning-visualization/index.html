@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14122a">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Morning visualization</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%2314122a'/%3E%3Ctext x='24' y='33' font-size='26' text-anchor='middle'%3E%F0%9F%8C%85%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="icon-512.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #fbf6ef;
+      --muted: rgba(251, 246, 239, 0.62);
+      --track: rgba(251, 246, 239, 0.18);
+      --glow: #ffd59a;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--ink);
+      background:
+        radial-gradient(120% 60% at 50% 108%, rgba(255, 196, 120, 0.55), rgba(232, 128, 104, 0.25) 45%, transparent 75%),
+        linear-gradient(180deg, #0e0d1f 0%, #1b1830 40%, #3a2846 72%, #6b3f5e 100%);
+      background-attachment: fixed;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+    .page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: min(100%, 28rem);
+      margin: 0 auto;
+      padding: max(3.5rem, env(safe-area-inset-top)) 1.5rem max(3rem, env(safe-area-inset-bottom));
+    }
+
+    .back {
+      position: absolute;
+      top: max(0.75rem, env(safe-area-inset-top));
+      left: 1rem;
+      padding: 0.6rem 0.4rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+    .back:hover, .back:focus-visible { color: var(--ink); outline: 0; }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .play {
+      display: grid;
+      place-items: center;
+      width: 9.5rem;
+      height: 9.5rem;
+      border-radius: 50%;
+      background: rgba(251, 246, 239, 0.1);
+      border: 1px solid rgba(251, 246, 239, 0.22);
+      box-shadow: 0 0 80px rgba(255, 196, 120, 0.22);
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .play:active { transform: scale(0.96); }
+    .play:focus-visible { outline: 2px solid var(--glow); outline-offset: 4px; }
+    .play svg { width: 3.4rem; height: 3.4rem; fill: var(--ink); }
+    .play .i-pause { display: none; }
+    .play[aria-pressed="true"] .i-play { display: none; }
+    .play[aria-pressed="true"] .i-pause { display: block; }
+
+    .controls { width: 100%; display: grid; gap: 1.5rem; justify-items: center; }
+
+    .progress { width: 100%; display: grid; gap: 0.55rem; }
+
+    input[type="range"] {
+      --pct: 0%;
+      width: 100%;
+      height: 2.25rem;
+      margin: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      touch-action: none;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--glow) var(--pct), var(--track) var(--pct));
+    }
+    input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--track); }
+    input[type="range"]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--glow); }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -7px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 0;
+    }
+    input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); border: 0; }
+
+    .times {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .skip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 3rem;
+      padding: 0 1.1rem;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .skip:hover, .skip:focus-visible { color: var(--ink); outline: 0; background: rgba(251, 246, 239, 0.08); }
+    .skip svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+  <a class="back" href="/">← Small Apps</a>
+  <main class="page">
+    <h1>Morning visualization</h1>
+
+    <button class="play" id="play" type="button" aria-label="Play" aria-pressed="false">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+    </button>
+
+    <div class="controls">
+      <div class="progress">
+        <input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position">
+        <div class="times"><span id="elapsed">0:00</span><span id="total">0:00</span></div>
+      </div>
+      <button class="skip" id="back" type="button" aria-label="Back 5 seconds">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        5 s
+      </button>
+    </div>
+
+    <audio id="audio" src="/api/morning-visualization/audio" preload="metadata"></audio>
+  </main>
+
+  <script>
+    const TITLE = "Morning visualization";
+    const ARTIST = "Small Apps";
+    const SKIP_BACK = 5;
+    const STORAGE_KEY = "morning-visualization:position";
+    const SAVE_EVERY_MS = 2000;
+
+    const audio = document.getElementById("audio");
+    const playBtn = document.getElementById("play");
+    const seek = document.getElementById("seek");
+    const elapsedEl = document.getElementById("elapsed");
+    const totalEl = document.getElementById("total");
+    const backBtn = document.getElementById("back");
+
+    let dragging = false;
+    let lastSave = 0;
+
+    const today = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+
+    const fmt = (s) => {
+      s = Math.max(0, Math.floor(s || 0));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    function savePosition(t = audio.currentTime) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ day: today(), t }));
+    }
+
+    function loadPosition() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return saved && saved.day === today() ? saved.t : 0;
+      } catch { return 0; }
+    }
+
+    function render(t = audio.currentTime) {
+      const d = audio.duration || 0;
+      elapsedEl.textContent = fmt(t);
+      totalEl.textContent = fmt(d);
+      if (!dragging) seek.value = t;
+      seek.style.setProperty("--pct", d ? `${(Number(seek.value) / d) * 100}%` : "0%");
+    }
+
+    function updatePositionState() {
+      if (!("mediaSession" in navigator) || !audio.duration) return;
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: audio.playbackRate,
+          position: Math.min(audio.currentTime, audio.duration),
+        });
+      } catch {}
+    }
+
+    function seekTo(t) {
+      audio.currentTime = Math.min(Math.max(0, t), audio.duration || 0);
+      savePosition();
+      render();
+      updatePositionState();
+    }
+
+    function toggle() {
+      if (audio.paused) audio.play(); else audio.pause();
+    }
+
+    audio.addEventListener("loadedmetadata", () => {
+      seek.max = audio.duration;
+      const t = loadPosition();
+      if (t > 0 && t < audio.duration - 1) audio.currentTime = t;
+      render();
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      render();
+      if (Date.now() - lastSave > SAVE_EVERY_MS) { savePosition(); lastSave = Date.now(); }
+    });
+
+    audio.addEventListener("play", () => {
+      playBtn.setAttribute("aria-pressed", "true");
+      playBtn.setAttribute("aria-label", "Pause");
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+      updatePositionState();
+    });
+
+    audio.addEventListener("pause", () => {
+      playBtn.setAttribute("aria-pressed", "false");
+      playBtn.setAttribute("aria-label", "Play");
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+      if (!audio.ended) savePosition();
+    });
+
+    audio.addEventListener("ended", () => {
+      savePosition(0);
+      audio.currentTime = 0;
+      render(0);
+    });
+
+    playBtn.addEventListener("click", toggle);
+    backBtn.addEventListener("click", () => seekTo(audio.currentTime - SKIP_BACK));
+
+    seek.addEventListener("input", () => {
+      dragging = true;
+      render(Number(seek.value));
+    });
+    seek.addEventListener("change", () => {
+      dragging = false;
+      seekTo(Number(seek.value));
+    });
+
+    window.addEventListener("pagehide", () => { if (!audio.ended) savePosition(); });
+
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: TITLE,
+        artist: ARTIST,
+        artwork: [
+          { src: new URL("icon-512.png", location.href).href, sizes: "512x512", type: "image/png" },
+        ],
+      });
+      const handlers = {
+        play: () => audio.play(),
+        pause: () => audio.pause(),
+        seekbackward: () => seekTo(audio.currentTime - SKIP_BACK),
+        seekto: (e) => seekTo(e.seekTime),
+      };
+      for (const [action, fn] of Object.entries(handlers)) {
+        try { navigator.mediaSession.setActionHandler(action, fn); } catch {}
+      }
+    }
+  </script>
+</body>
+</html>

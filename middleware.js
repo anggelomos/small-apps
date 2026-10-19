@@ -1,10 +1,10 @@
-// Guards everything under /private/ and the session check. Logged-out requests get a bare 404/401.
+// Guards everything under /private/, the session check, and private app APIs. Logged-out requests get a bare 404/401.
 import { next } from "@vercel/functions";
 import { needsRenewal, sessionCookie, sessionFromRequest, signSession } from "./api/_lib/session.js";
 
 export const config = {
   runtime: "nodejs",
-  matcher: ["/private", "/private/:path*", "/api/me"],
+  matcher: ["/private", "/private/:path*", "/api/me", "/api/morning-visualization/:path*"],
 };
 
 export default function middleware(request) {

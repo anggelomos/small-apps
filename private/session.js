@@ -6,6 +6,8 @@ const PRIVATE_APPS = [
     icon: `<span class="icon plain"><span class="emoji">🍱</span></span>` },
   { name: "Hello", desc: "A placeholder to check that private apps work.", href: "/private/hello/",
     icon: `<span class="icon plain"><span class="emoji">👋</span></span>` },
+  { name: "Morning visualization", desc: "Listen to a day in your life in 2030.", href: "/private/morning-visualization/",
+    icon: `<span class="icon plain"><span class="emoji">🌅</span></span>` },
 ];
 
 const CSS = `

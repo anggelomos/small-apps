@@ -33,6 +33,11 @@ for (const path of ["//private/hello/", "/./private/hello/"]) {
   check(code === 404 || code === 401, `${path} (following redirects) is ${code}`);
 }
 check((await status("/api/me")) === 401, "/api/me is 401");
+for (const path of ["/private/morning-visualization/", "/private/morning-visualization/icon-512.png"]) {
+  const code = await status(path);
+  check(code === 404 || code === 401, `${path} is ${code}`);
+}
+check((await status("/api/morning-visualization/audio", { headers: { range: "bytes=0-1" } })) === 401, "/api/morning-visualization/audio is 401");
 
 for (const path of ["/middleware.js", "/api/_lib/session.js", "/api/_lib/totp.js", "/tests/api.test.mjs",
   "/AGENTS.md", "/vercel.json", "/scripts/check-live.mjs", "/.vercelignore"]) {
