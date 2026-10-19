@@ -2,7 +2,7 @@
 // --rate-limit sends wrong codes until a 429 comes back, which locks login from this IP for up to 10 min.
 const base = (process.argv.slice(2).find((arg) => arg.startsWith("http")) || "https://ang-small-apps.vercel.app").replace(/\/$/, "");
 const checkRateLimit = process.argv.includes("--rate-limit");
-const FORBIDDEN = /private|hello|log ?out|log ?in|enter your code|__Host-/i;
+const FORBIDDEN = /private|log ?out|log ?in|enter your code|__Host-/i;
 let failures = 0;
 
 function check(ok, label) {
@@ -23,12 +23,12 @@ for (const path of ["/", "/sw.js", "/manifest.webmanifest"]) {
   check(res.status === 200 && !FORBIDDEN.test(text), `${path} is 200 with no private mentions`);
 }
 
-for (const path of ["/private", "/private/", "/private/hello/", "/private/hello/index.html", "/private/session.js",
-  "/%70rivate/hello/", "/PRIVATE/hello/", "/private%2Fhello/"]) {
+for (const path of ["/private", "/private/", "/private/app/", "/private/app/index.html", "/private/session.js",
+  "/%70rivate/app/", "/PRIVATE/app/", "/private%2Fapp/"]) {
   const code = await status(path);
   check(code === 404 || code === 401, `${path} is ${code}`);
 }
-for (const path of ["//private/hello/", "/./private/hello/"]) {
+for (const path of ["//private/app/", "/./private/app/"]) {
   const code = await status(path, { redirect: "follow" });
   check(code === 404 || code === 401, `${path} (following redirects) is ${code}`);
 }

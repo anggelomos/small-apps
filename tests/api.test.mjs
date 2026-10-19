@@ -25,17 +25,17 @@ const wrongCode = () => String((Number(currentCode()) + 500000) % 1000000).padSt
 
 test("middleware: logged out gets 404 on pages and 401 on /api/me, with no private mentions", async () => {
   for (const token of [null, "garbage", signSession("other-secret")]) {
-    const page = middleware(get("/private/hello/", token));
+    const page = middleware(get("/private/app/", token));
     assert.equal(page.status, 404);
     assert.equal(page.headers.get("x-middleware-next"), null);
     assert.equal(page.headers.get("cache-control"), "no-store");
-    assert.doesNotMatch(await page.text(), /private|hello/i);
+    assert.doesNotMatch(await page.text(), /private|app/i);
     assert.equal(middleware(get("/api/me", token)).status, 401);
   }
 });
 
 test("middleware: a valid session passes through, not cached, and renews old cookies", () => {
-  const fresh = middleware(get("/private/hello/", signSession(SESSION_SECRET)));
+  const fresh = middleware(get("/private/app/", signSession(SESSION_SECRET)));
   assert.equal(fresh.headers.get("x-middleware-next"), "1");
   assert.equal(fresh.headers.get("cache-control"), "private, no-store");
   assert.equal(fresh.headers.get("set-cookie"), null);
@@ -49,7 +49,7 @@ test("middleware: denies when SESSION_SECRET is missing", () => {
   const token = signSession(SESSION_SECRET);
   delete process.env.SESSION_SECRET;
   try {
-    assert.equal(middleware(get("/private/hello/", token)).status, 404);
+    assert.equal(middleware(get("/private/app/", token)).status, 404);
   } finally {
     process.env.SESSION_SECRET = SESSION_SECRET;
   }
@@ -73,7 +73,7 @@ test("login: correct code sets a valid session cookie", async () => {
   const cookie = res.headers.get("set-cookie");
   assert.match(cookie, /HttpOnly; Secure; SameSite=Lax/);
   const token = cookie.split(";")[0].split("=").slice(1).join("=");
-  assert.equal(middleware(get("/private/hello/", token)).headers.get("x-middleware-next"), "1");
+  assert.equal(middleware(get("/private/app/", token)).headers.get("x-middleware-next"), "1");
 });
 
 test("login: wrong, malformed, cross-site, or unconfigured requests get no cookie", async () => {

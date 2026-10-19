@@ -4,8 +4,6 @@
 const PRIVATE_APPS = [
   { name: "Viandas Tottis", desc: "Pick the week's viandas and send them to Sexto.", href: "/private/viandas/",
     icon: `<span class="icon plain"><span class="emoji">🍱</span></span>` },
-  { name: "Hello", desc: "A placeholder to check that private apps work.", href: "/private/hello/",
-    icon: `<span class="icon plain"><span class="emoji">👋</span></span>` },
   { name: "Morning visualization", desc: "Listen to a day in your life in 2030.", href: "/private/morning-visualization/",
     icon: `<span class="icon plain"><span class="emoji">🌅</span></span>` },
 ];

@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const hiddenDirs = readdirSync(".").filter((name) => /^[0-9a-f]{16}$/.test(name));
 const PUBLIC_FILES = ["index.html", "sw.js", "manifest.webmanifest"];
-const FORBIDDEN = [/private/i, /hello/i, /log ?out/i, /log ?in/i, /\bpublic\b/i, /enter your code/i, /__Host-/];
+const FORBIDDEN = [/private/i, /log ?out/i, /log ?in/i, /\bpublic\b/i, /enter your code/i, /__Host-/];
 const hiddenPatterns = () => [/login-\w/i, ...hiddenDirs.map((dir) => new RegExp(dir))];
 
 test("exactly one hidden login folder", () => {
@@ -29,7 +29,8 @@ test("README and AGENTS.md don't reveal the way in", () => {
 test("hidden login page is noindex and has no private app names", () => {
   const html = readFileSync(`${hiddenDirs[0]}/index.html`, "utf8");
   assert.match(html, /noindex/);
-  assert.doesNotMatch(html, /hello/i);
+  const names = [...readFileSync("private/session.js", "utf8").matchAll(/name: "([^"]+)"/g)].map((m) => m[1]);
+  for (const name of names) assert.doesNotMatch(html, new RegExp(name, "i"));
 });
 
 test("service worker only caches the public shell", () => {
