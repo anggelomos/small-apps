@@ -2,7 +2,9 @@
 
 Cutover: 2026-10-24T20:43:25Z (`main` at eec213a, production `small-apps-geicomdc3`). The last Notion-writing
 production deployment is `small-apps-7hyord08l-angelo-mosqueras-projects-9f6e0f6c.vercel.app`. LogsDB had 2
-craving-log pages (both `[TEST]`) at cutover, both imported.
+craving-log pages (both `[TEST]`) at cutover, both imported. Later deployments (e.g. `small-apps-pj05wsk8e`,
+which added brush-timer) also store in Postgres; promoting `7hyord08l` would drop those later apps too, so for
+anything but an emergency prefer reverting the craving-log storage commit on `main`.
 
 Nothing in Notion was changed or deleted by the move, and the phone keeps unsent entries until a save succeeds,
 so rolling back only means putting the Notion writer back and copying over what Postgres received in between.
