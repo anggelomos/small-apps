@@ -42,14 +42,20 @@ shred -u /tmp/sa.env
 
 ### Craving Log
 
-Each finished flow becomes one row in 📋 LogsDB in Notion (`Type` = `craving-log`, the craving and outcome as `Tags`, the answers as the page body). `api/craving-log.js` builds the row and writes it with `NOTION_TOKEN` (Vercel, Production, sensitive): an internal integration token with access to LogsDB only. If a write fails (offline, Notion down, token missing), the entry stays on the phone, a "1 pending" pill shows, and it's retried the next time the app opens or comes back online.
+Each finished flow becomes one row in `craving_log.entries` in the self-hosted Supabase Postgres on lomos-local, keyed by the id the phone gives each entry (so retries can't duplicate). `api/craving-log.js` inserts it through PostgREST at `api-supabase.lomos.dev` with three narrow credentials: a Cloudflare Access service token for small-apps, the Kong anon key (no grants on project schemas), and a JWT for `craving_log_writer`, a role that can only INSERT phone entries (no read, update or delete). If a write fails (offline, database or tunnel down, env missing), the entry stays on the phone, a "1 pending" pill shows, and it's retried the next time the app opens or comes back online.
 
-To set the token: create an internal integration at notion.so/profile/integrations (capabilities: read, update and insert content), connect it to LogsDB (••• → Connections), then:
+Environment variables (Vercel, sensitive): `CRAVING_LOG_SUPABASE_URL`, `CRAVING_LOG_SUPABASE_APIKEY`, `CRAVING_LOG_SUPABASE_JWT`, `CRAVING_LOG_CF_ACCESS_CLIENT_ID`, `CRAVING_LOG_CF_ACCESS_CLIENT_SECRET`. Their sources are the 0600 files in `~/home-server-configs/homelab-stack/supabase/` (`.env` `ANON_KEY`, `credentials/craving_log_writer-jwt.env`, `credentials/small-apps-access.env`); load them from there, never paste them. The JWT and Access token both expire 2027-10-24.
+
+Schema and migrations (Drizzle, owned by the `craving_log` role) are in `db/craving-log/`. On lomos-local:
 
 ```sh
-npx vercel env add NOTION_TOKEN production --sensitive
-npx vercel redeploy ang-small-apps.vercel.app --target production
+npx drizzle-kit generate                 # after editing db/craving-log/schema.js
+node scripts/craving-log-migrate.mjs     # applies them as the craving_log owner
+node scripts/craving-log-verify.mjs      # end-to-end check through the public path (deletes its probe row)
+NOTION_ENV_FILE=path/to/0600.env node scripts/craving-log-import.mjs   # LogsDB → Postgres, re-runnable, reconciles
 ```
+
+Entries before the move live in LogsDB too (`Type` = `craving-log`); the import copied them as `source = notion`. Rollback: `db/craving-log/ROLLBACK.md`.
 
 ### Log out everywhere
 

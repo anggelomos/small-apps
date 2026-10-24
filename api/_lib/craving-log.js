@@ -1,15 +1,16 @@
-// Craving Log: each finished flow becomes one row in LogsDB (Notion), the same shape as the RainWall rows.
-// The phone sends the raw answers; the row (Log, Type, Date, Tags, page body) is built here so the format lives in one place.
+// Craving Log: each finished flow becomes one row in craving_log.entries (self-hosted Supabase Postgres, see db/craving-log/).
+// The function inserts through PostgREST (Cloudflare Access service token + Kong anon apikey + a JWT for the
+// insert-only craving_log_writer role). The LogsDB (Notion) page builder below is kept for imports and rollback.
 import { sameOrigin, sessionFromRequest } from "./session.js";
 
 export const DATA_SOURCE_ID = "1da41ab9-8366-8093-8c25-000bd99f57d6"; // 📋 LogsDB
-const NOTION_PAGES_URL = "https://api.notion.com/v1/pages";
-const NOTION_VERSION = "2025-09-03";
-const NOTION_TIMEOUT_MS = 10000;
+const DB_SCHEMA = "craving_log";
+const DB_TIMEOUT_MS = 10000;
 const TIME_ZONE = "America/Montevideo";
 const TYPE = "craving-log";
 const MIN_WHY = 20;
-const MAX_TEXT = 2000; // Notion's limit for one rich-text run
+const MAX_TEXT = 2000; // Notion's limit for one rich-text run, kept so every entry can still go back to LogsDB
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOG_WHY_MAX = 80;
 const FUTURE_SLACK_MS = 5 * 60 * 1000; // phone clocks drift a little
 
@@ -37,6 +38,7 @@ const text = (value) => (typeof value === "string" ? value.trim() : "");
 // Returns { entry } with cleaned values, or { error }.
 export function validateEntry(body, nowMs = Date.now()) {
   if (!body || typeof body !== "object") return { error: "body must be an object" };
+  if (typeof body.id !== "string" || !UUID.test(body.id)) return { error: "id must be a UUID" };
   const why = text(body.why);
   const before = text(body.before);
   const trigger = text(body.trigger);
@@ -48,7 +50,7 @@ export function validateEntry(body, nowMs = Date.now()) {
   if (Number.isNaN(when)) return { error: "when must be an ISO date-time" };
   if (when > nowMs + FUTURE_SLACK_MS) return { error: "when can't be in the future" };
 
-  const entry = { craving: body.craving, why, before, trigger, when };
+  const entry = { id: body.id.toLowerCase(), craving: body.craving, why, before, trigger, when };
   if (body.mode === "already") {
     if (body.outcome !== "already-did-it") return { error: "outcome must be already-did-it" };
     return { entry: { ...entry, mode: "already", outcome: "already-did-it" } };
@@ -121,9 +123,28 @@ export function notionPage(entry) {
   };
 }
 
+// The craving_log.entries row for one entry; the columns craving_log_writer may insert.
+export function dbRow(entry) {
+  return {
+    id: entry.id,
+    craving: entry.craving,
+    mode: entry.mode,
+    outcome: entry.outcome,
+    why: entry.why,
+    before: entry.before,
+    trigger: entry.trigger,
+    activities: entry.mode === "want" ? entry.activities : [],
+    still_wanted: entry.mode === "want" ? entry.stillWanted : null,
+    happened_at: new Date(entry.when).toISOString(),
+  };
+}
+
+const DB_ENV = ["CRAVING_LOG_SUPABASE_URL", "CRAVING_LOG_SUPABASE_APIKEY", "CRAVING_LOG_SUPABASE_JWT"];
+
 export function createCravingLog({ env = process.env, now = () => Date.now(), fetchImpl = fetch } = {}) {
-  // POST /api/craving-log {craving, mode, why, before, trigger, when, activities?, stillWanted?, outcome} -> { ok, url }.
+  // POST /api/craving-log {id, craving, mode, why, before, trigger, when, activities?, stillWanted?, outcome} -> { ok }.
   // 400 means the entry can never be written as is; anything else (401, 5xx, offline) is worth retrying later.
+  // The phone's id is the primary key, so a retry of an entry that already landed is a duplicate and counts as saved.
   return async function POST(request) {
     if (!sessionFromRequest(request, env.SESSION_SECRET)) return new Response(null, { status: 401, headers: { "cache-control": "no-store" } });
     if (!sameOrigin(request)) return json({ error: "cross-site request" }, 403);
@@ -135,28 +156,35 @@ export function createCravingLog({ env = process.env, now = () => Date.now(), fe
     }
     const { entry, error } = validateEntry(body, now());
     if (error) return json({ error }, 400);
-    if (!env.NOTION_TOKEN) return json({ error: "NOTION_TOKEN is not set" }, 503);
+    const missing = DB_ENV.filter((name) => !env[name]);
+    if (missing.length) return json({ error: `${missing.join(", ")} not set` }, 503);
 
+    const headers = {
+      apikey: env.CRAVING_LOG_SUPABASE_APIKEY,
+      authorization: `Bearer ${env.CRAVING_LOG_SUPABASE_JWT}`,
+      "content-type": "application/json",
+      "content-profile": DB_SCHEMA,
+      prefer: "return=minimal",
+    };
+    if (env.CRAVING_LOG_CF_ACCESS_CLIENT_ID) {
+      headers["cf-access-client-id"] = env.CRAVING_LOG_CF_ACCESS_CLIENT_ID;
+      headers["cf-access-client-secret"] = env.CRAVING_LOG_CF_ACCESS_CLIENT_SECRET || "";
+    }
     let res;
     try {
-      res = await fetchImpl(NOTION_PAGES_URL, {
+      res = await fetchImpl(`${env.CRAVING_LOG_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/entries`, {
         method: "POST",
-        headers: {
-          authorization: `Bearer ${env.NOTION_TOKEN}`,
-          "content-type": "application/json",
-          "notion-version": NOTION_VERSION,
-        },
-        body: JSON.stringify(notionPage(entry)),
-        signal: AbortSignal.timeout(NOTION_TIMEOUT_MS),
+        headers,
+        body: JSON.stringify(dbRow(entry)),
+        signal: AbortSignal.timeout(DB_TIMEOUT_MS),
+        redirect: "manual", // an Access login redirect is a failure, not something to follow
       });
     } catch {
-      return json({ error: "Notion didn't answer" }, 502);
+      return json({ error: "the database didn't answer" }, 502);
     }
-    if (!res.ok) {
-      const detail = await res.json().catch(() => ({}));
-      return json({ error: "Notion rejected the row", status: res.status, code: detail.code || null }, 502);
-    }
-    const page = await res.json().catch(() => ({}));
-    return json({ ok: true, url: page.url || null });
+    if (res.ok) return json({ ok: true, id: entry.id });
+    const detail = await res.json().catch(() => ({}));
+    if (res.status === 409 && detail.code === "23505") return json({ ok: true, id: entry.id, duplicate: true });
+    return json({ error: "the database rejected the entry", status: res.status, code: detail.code || null }, 502);
   };
 }

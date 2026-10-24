@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import middleware from "../middleware.js";
-import { DATA_SOURCE_ID, bodyLines, createCravingLog, logLine, montevideo, notionPage, validateEntry } from "../api/_lib/craving-log.js";
+import { DATA_SOURCE_ID, bodyLines, createCravingLog, dbRow, logLine, montevideo, notionPage, validateEntry } from "../api/_lib/craving-log.js";
 import { COOKIE_NAME, signSession } from "../api/_lib/session.js";
 
 const SESSION_SECRET = "test-session-secret";
@@ -11,26 +11,34 @@ const ORIGIN = "https://site.test";
 const NOW = Date.parse("2026-10-20T01:30:00Z"); // 22:30 in Montevideo
 
 const ALREADY = {
-  id: "a1", craving: "junk-food", mode: "already", outcome: "already-did-it",
+  id: "5b0c6f8e-3d2a-4c1b-9e7f-0a1b2c3d4e5f", craving: "junk-food", mode: "already", outcome: "already-did-it",
   why: "I'm tired after work and want something sweet", before: "Watching a video on the couch", trigger: "Saw a dessert ad",
   when: "2026-10-20T00:30:00.000Z",
 };
 const RESISTED = {
-  id: "r1", craving: "social-media", mode: "want", outcome: "resisted", stillWanted: false, activities: ["water", "walk"],
+  id: "9d8e7f6a-5b4c-4d3e-8f2a-1b2c3d4e5f60", craving: "social-media", mode: "want", outcome: "resisted", stillWanted: false, activities: ["water", "walk"],
   why: "I feel anxious about tomorrow and want to scroll", before: "Lying in bed", trigger: "Phone notification",
   when: "2026-10-20T01:00:00.000Z",
 };
 
 const entryOf = (body) => validateEntry(body, NOW).entry;
 
-function setup({ token = "notion-token", status = 200, fail = false } = {}) {
+const DB_ENV = {
+  CRAVING_LOG_SUPABASE_URL: "https://db.test/",
+  CRAVING_LOG_SUPABASE_APIKEY: "anon-key",
+  CRAVING_LOG_SUPABASE_JWT: "writer-jwt",
+  CRAVING_LOG_CF_ACCESS_CLIENT_ID: "access-id",
+  CRAVING_LOG_CF_ACCESS_CLIENT_SECRET: "access-secret",
+};
+
+function setup({ env = DB_ENV, status = 201, code = null, fail = false } = {}) {
   const calls = [];
   const fetchImpl = async (url, init) => {
     calls.push({ url, init, body: JSON.parse(init.body) });
     if (fail) throw new Error("offline");
-    return Response.json(status === 200 ? { url: "https://www.notion.so/page" } : { code: "validation_error" }, { status });
+    return status === 201 ? new Response(null, { status }) : Response.json({ code, message: "nope" }, { status });
   };
-  const POST = createCravingLog({ env: { SESSION_SECRET, NOTION_TOKEN: token }, now: () => NOW, fetchImpl });
+  const POST = createCravingLog({ env: { SESSION_SECRET, ...env }, now: () => NOW, fetchImpl });
   return { calls, POST };
 }
 
@@ -82,6 +90,8 @@ test("validation: required fields, known values, consistent outcome, no future d
   assert.ok(entryOf(RESISTED));
   assert.equal(entryOf({ ...RESISTED, stillWanted: true, outcome: "did-it-anyway" }).outcome, "did-it-anyway");
   const bad = [
+    { ...ALREADY, id: undefined },
+    { ...ALREADY, id: "a1" },
     { ...ALREADY, craving: "tv" },
     { ...ALREADY, why: "   too short          " },
     { ...ALREADY, before: "  " },
@@ -101,7 +111,18 @@ test("validation: required fields, known values, consistent outcome, no future d
   assert.equal(entryOf({ ...ALREADY, when: new Date(NOW + 2 * 60000).toISOString() }).mode, "already"); // small clock drift is fine
 });
 
-test("API: logged out is 401 in middleware and the function, without calling Notion", async () => {
+test("dbRow: the writer's columns, empty activities and null stillWanted for already", () => {
+  assert.deepEqual(dbRow(entryOf(ALREADY)), {
+    id: ALREADY.id, craving: "junk-food", mode: "already", outcome: "already-did-it",
+    why: ALREADY.why, before: ALREADY.before, trigger: ALREADY.trigger,
+    activities: [], still_wanted: null, happened_at: "2026-10-20T00:30:00.000Z",
+  });
+  const row = dbRow(entryOf({ ...RESISTED, id: RESISTED.id.toUpperCase() }));
+  assert.equal(row.id, RESISTED.id);
+  assert.deepEqual([row.activities, row.still_wanted], [["water", "walk"], false]);
+});
+
+test("API: logged out is 401 in middleware and the function, without calling the database", async () => {
   const { calls, POST } = setup();
   for (const cookie of [null, "garbage", signSession("other-secret")]) {
     assert.equal(middleware(post(ALREADY, { cookie })).status, 401);
@@ -118,23 +139,49 @@ test("API: rejects cross-site posts, bad JSON and invalid entries", async () => 
   assert.equal(calls.length, 0);
 });
 
-test("API: writes the row to Notion with the token", async () => {
+test("API: inserts the row through PostgREST with the Access token, anon apikey and writer JWT", async () => {
   const { calls, POST } = setup();
   const res = await POST(post(RESISTED));
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { ok: true, url: "https://www.notion.so/page" });
+  assert.deepEqual(await res.json(), { ok: true, id: RESISTED.id });
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, "https://api.notion.com/v1/pages");
-  assert.equal(calls[0].init.headers.authorization, "Bearer notion-token");
-  assert.ok(calls[0].init.headers["notion-version"]);
-  assert.deepEqual(calls[0].body, notionPage(entryOf(RESISTED)));
+  assert.equal(calls[0].url, "https://db.test/rest/v1/entries");
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.redirect, "manual");
+  assert.deepEqual(calls[0].init.headers, {
+    apikey: "anon-key",
+    authorization: "Bearer writer-jwt",
+    "content-type": "application/json",
+    "content-profile": "craving_log",
+    prefer: "return=minimal",
+    "cf-access-client-id": "access-id",
+    "cf-access-client-secret": "access-secret",
+  });
+  assert.deepEqual(calls[0].body, dbRow(entryOf(RESISTED)));
 });
 
-test("API: missing token, Notion errors and timeouts are retryable (not 400)", async () => {
-  assert.equal((await setup({ token: "" }).POST(post(ALREADY))).status, 503);
-  const rejected = await setup({ status: 400 }).POST(post(ALREADY));
-  assert.equal(rejected.status, 502);
-  assert.equal((await rejected.json()).code, "validation_error");
+test("API: without Access env (local Kong) the Cloudflare headers are left out", async () => {
+  const { CRAVING_LOG_CF_ACCESS_CLIENT_ID, CRAVING_LOG_CF_ACCESS_CLIENT_SECRET, ...local } = DB_ENV;
+  const { calls, POST } = setup({ env: local });
+  assert.equal((await POST(post(ALREADY))).status, 200);
+  assert.ok(!("cf-access-client-id" in calls[0].init.headers));
+});
+
+test("API: a retry of an entry that already landed (duplicate id) counts as saved", async () => {
+  const res = await setup({ status: 409, code: "23505" }).POST(post(ALREADY));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, id: ALREADY.id, duplicate: true });
+});
+
+test("API: missing config, database errors and timeouts are retryable (not 400)", async () => {
+  const { CRAVING_LOG_SUPABASE_JWT, ...noJwt } = DB_ENV;
+  const missing = await setup({ env: noJwt }).POST(post(ALREADY));
+  assert.equal(missing.status, 503);
+  assert.match((await missing.json()).error, /CRAVING_LOG_SUPABASE_JWT/);
+  for (const [status, code] of [[400, "23514"], [401, "PGRST301"], [403, null], [409, "23503"], [500, null], [302, null]]) {
+    const res = await setup({ status, code }).POST(post(ALREADY));
+    assert.equal(res.status, 502, `${status}`);
+  }
   assert.equal((await setup({ fail: true }).POST(post(ALREADY))).status, 502);
 });
 
@@ -143,7 +190,8 @@ test("page: noindex, posts to the API, keeps unsent entries, and is on the dashb
   assert.match(html, /noindex/);
   assert.match(html, /"\/api\/craving-log"/);
   assert.match(html, /craving-log:pending:v1/);
-  assert.doesNotMatch(html, /NOTION_TOKEN|api\.notion\.com/);
+  assert.doesNotMatch(html, /NOTION_TOKEN|api\.notion\.com|CRAVING_LOG_|supabase|lomos/i);
+  assert.match(html, /id: crypto\.randomUUID\(\)/); // the server's idempotency key
   const session = readFileSync("private/session.js", "utf8");
   const card = /name: "Craving Log", desc: "([^"]+)", href: "\/private\/craving-log\/"/.exec(session);
   assert.ok(card);

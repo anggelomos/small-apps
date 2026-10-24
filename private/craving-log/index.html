@@ -365,7 +365,7 @@
       </button>
       <span class="spacer"></span>
       <span class="steps" id="stepLabel"></span>
-      <button class="pending" id="pending" type="button" title="Not saved to Notion yet. Tap to retry." hidden></button>
+      <button class="pending" id="pending" type="button" title="Not saved yet. Tap to retry." hidden></button>
       <button class="start-over" id="startOver" type="button">Start over</button>
       <button class="icon-btn theme" id="theme" type="button">
         <svg data-icon="system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>
@@ -452,7 +452,7 @@
   <script>
     // ---------- Tunables ----------
     const DRAFT_KEY = "craving-log:draft:v1";
-    const PENDING_KEY = "craving-log:pending:v1"; // finished entries not in Notion yet
+    const PENDING_KEY = "craving-log:pending:v1"; // finished entries not saved by the server yet
     const API = "/api/craving-log";
     const THEME_KEY = "craving-log:theme";
     const MIN_WHY = 20;
@@ -803,8 +803,8 @@
     }
 
     // ---------- Saving ----------
-    // Finished entries wait in a queue on the phone until Notion has them (offline, Notion down, logged out...).
-    // The row itself (Log, Tags, page body) is built by the server.
+    // Finished entries wait in a queue on the phone until the server has saved them (offline, database down, logged out...).
+    // The server stores them keyed by id, so resending one that already landed is harmless.
     const readPending = () => {
       try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || []; }
       catch { return []; }

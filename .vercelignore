@@ -7,3 +7,6 @@ output/
 .codex-remote-attachments/
 AGENTS.md
 Makefile
+db/
+drizzle.config.js
+.local/
