@@ -36,5 +36,5 @@ test("hidden login page is noindex and has no private app names", () => {
 test("service worker only caches the public shell", () => {
   const src = readFileSync("sw.js", "utf8");
   const shell = new Function(`${src.split("self.addEventListener")[0]}; return CACHEABLE_PREFIXES;`)();
-  assert.deepEqual(shell, ["/", "/meal-prep-cook/", "/meal-prep/", "/qr-code/", "/assets/"]);
+  assert.deepEqual(shell, ["/", "/brush-timer/", "/meal-prep-cook/", "/meal-prep/", "/qr-code/", "/assets/"]);
 });

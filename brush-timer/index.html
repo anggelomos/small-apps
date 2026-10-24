@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8fafc">
+  <meta name="description" content="Guided brushing timer, zone by zone.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Brush Timer">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Brush Timer</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3Cpattern id='h' width='5' height='5' patternUnits='userSpaceOnUse' patternTransform='rotate(-45)'%3E%3Crect width='1.8' height='5' fill='%232445c8'/%3E%3C/pattern%3E%3CclipPath id='c'%3E%3Crect x='32' width='32' height='64'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Cpath id='t' d='M18 14Q25 11 32 15Q39 11 46 14Q52 16 51 24Q53 32 50 40Q51 49 44 51Q38 53 32 50Q26 53 20 51Q13 49 14 40Q11 32 13 24Q12 16 18 14Z' fill='%23ffffff'/%3E%3Cpath d='M18 14Q25 11 32 15Q39 11 46 14Q52 16 51 24Q53 32 50 40Q51 49 44 51Q38 53 32 50Q26 53 20 51Q13 49 14 40Q11 32 13 24Q12 16 18 14Z' fill='url(%23h)' clip-path='url(%23c)'/%3E%3Cpath d='M22 30Q32 36 42 30M32 33L29 21M32 33L35 45' fill='none' stroke='%23b4c2d6' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M18 14Q25 11 32 15Q39 11 46 14Q52 16 51 24Q53 32 50 40Q51 49 44 51Q38 53 32 50Q26 53 20 51Q13 49 14 40Q11 32 13 24Q12 16 18 14Z' fill='none' stroke='%231c2b45' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Resolve the saved theme before first paint ("system" follows the phone).
+    (() => {
+      let t = "system";
+      try { t = JSON.parse(localStorage.getItem("brush-timer:settings") || "{}").theme || "system"; } catch {}
+      if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <style>
+    @font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 400; font-display: swap; src: url("barlow-semi-condensed-400.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("barlow-semi-condensed-500.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("barlow-semi-condensed-600.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("barlow-semi-condensed-700.woff2") format("woff2"); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100dvh; background: var(--bg); color: var(--ink);
+      font-family: var(--font, Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+      -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+      transition: background-color .25s, color .25s;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    button:disabled { opacity: .35; cursor: default; }
+    #svg { display: block; width: 100%; height: auto; cursor: pointer; user-select: none; }
+    .hint { font-size: .8rem; color: var(--muted); text-align: center; min-height: 1.2em; }
+    .hint[hidden] { display: block; visibility: hidden; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Settings sheet */
+    .scrim { position: fixed; inset: 0; background: var(--scrim, rgba(0,0,0,.28)); z-index: 20; opacity: 0; transition: opacity .25s; }
+    body.sheet-open .scrim, body.confirm-open .scrim { opacity: 1; }
+    .sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0 auto; width: min(100%, 30rem);
+      background: var(--sheet, var(--surface)); color: var(--ink);
+      border-radius: var(--sheet-radius, 22px) var(--sheet-radius, 22px) 0 0;
+      border: 1px solid var(--line); border-bottom: 0;
+      padding: .5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+      transform: translateY(105%); transition: transform .26s cubic-bezier(.2,.8,.2,1);
+      box-shadow: 0 -10px 40px rgba(0,0,0,.12);
+    }
+    body.sheet-open .sheet { transform: none; }
+    .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line-strong, var(--line)); margin: .25rem auto .75rem; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .25rem; }
+    .sheet h2 { margin: 0; font-size: 1.15rem; font-weight: 650; letter-spacing: -.01em; }
+    .sheet-close { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--soft); color: var(--muted); font-size: .9rem; }
+    .srow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+    .sheet-head + .srow { border-top: 0; }
+    .srow.stack { flex-direction: column; align-items: stretch; gap: .65rem; }
+    .stitle { font-weight: 600; }
+    .ssub { font-size: .82rem; color: var(--muted); margin-top: .15rem; }
+    .stepper { display: flex; align-items: center; gap: .35rem; }
+    .stepper button { width: 44px; height: 44px; border-radius: var(--ctl-radius, 12px); border: 1px solid var(--line); background: var(--surface); font-size: 1.3rem; line-height: 1; }
+    .stepper output { min-width: 3.4rem; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .switch { width: 56px; height: 34px; border-radius: 34px; border: 0; background: var(--line-strong, var(--line)); position: relative; padding: 0; transition: background .2s; flex: none; }
+    .switch span { position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+    .switch[aria-checked="true"] { background: var(--accent); }
+    .switch[aria-checked="true"] span { transform: translateX(22px); }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: var(--ctl-radius, 12px); background: var(--soft); }
+    .seg button { height: 42px; border: 0; border-radius: calc(var(--ctl-radius, 12px) - 3px); background: transparent; color: var(--muted); font-weight: 550; }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+    /* Reset confirm */
+    .confirm {
+      position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(100% - 2.5rem), 22rem);
+      background: var(--sheet, var(--surface)); border: 1px solid var(--line); border-radius: var(--sheet-radius, 22px);
+      padding: 1.35rem; box-shadow: 0 20px 60px rgba(0,0,0,.2); text-align: center;
+    }
+    .confirm[hidden] { display: none; }
+    .ctitle { font-weight: 650; font-size: 1.1rem; }
+    .csub { color: var(--muted); font-size: .9rem; margin: .35rem 0 1.1rem; }
+    .cbtns { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .cbtns button { height: 48px; border-radius: var(--ctl-radius, 12px); border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+    .cbtns .danger { background: var(--danger, #c0362c); border-color: transparent; color: #fff; }
+    :root {
+      --font: "Barlow Semi Condensed", ui-sans-serif, system-ui, sans-serif;
+      --bg: #f8fafc; --surface: #ffffff; --soft: #edf2f8; --ink: #1c2b45; --muted: #66758d;
+      --line: #d9e2ee; --line-strong: #b4c2d6; --grid: #e4ebf4; --pen: #2445c8; --red: #d1373c; --accent: #2445c8;
+      --ctl-radius: 6px; --sheet-radius: 10px;
+    }
+    :root[data-theme="dark"] {
+      --bg: #0e1828; --surface: #142136; --soft: #1a2a43; --ink: #e2e9f4; --muted: #8a9ab3;
+      --line: #22344f; --line-strong: #3b5276; --grid: #16243a; --pen: #85a2ff; --red: #ff6f6f; --accent: #6d8cff;
+      --scrim: rgba(0,0,0,.55);
+    }
+    body { background-color: var(--bg);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 16px 16px; background-position: -1px -1px; }
+    .app { width: min(100%, 30rem); margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
+      padding: calc(.5rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)); }
+    header { display: flex; align-items: center; justify-content: space-between; height: 52px; border-bottom: 2px solid var(--ink); }
+    h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: .005em; }
+    h1 small { font-weight: 500; color: var(--muted); font-size: .95rem; margin-left: .4rem; }
+    .icon-btn { width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; color: var(--ink); border-radius: 6px; }
+    .icon-btn svg { width: 22px; height: 22px; }
+    .stage { position: relative; flex: 1; display: grid; place-items: center; padding: .4rem 0 0; min-height: 0; }
+    .stage #svg { max-height: 52dvh; width: auto; max-width: 100%; }
+    .form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .25rem 1rem; border-top: 1px solid var(--line-strong); padding-top: .6rem; }
+    .field { font-size: .82rem; color: var(--muted); font-weight: 500; }
+    #label { font-size: 1.7rem; font-weight: 600; line-height: 1.1; }
+    .big { font-size: 4.2rem; font-weight: 600; line-height: .9; color: var(--ink); text-align: right; }
+    .big::after { content: " s"; font-size: 1.2rem; font-weight: 500; color: var(--muted); }
+    :root[data-view="idle"] .big::after, :root[data-view="done"] .big::after { content: ""; }
+    :root[data-view="countdown"] .big { visibility: hidden; }
+    .sub { grid-column: 1 / -1; color: var(--muted); font-size: .95rem; }
+    .boxes { display: grid; grid-template-columns: repeat(7, 1fr); margin: .8rem 0 .3rem; border: 1.5px solid var(--ink); }
+    .boxes div { height: 42px; display: grid; place-items: center; font-weight: 600; font-size: .9rem; color: var(--muted); border-left: 1px solid var(--line-strong); position: relative; background: var(--surface); }
+    .boxes div:first-child { border-left: 0; }
+    .boxes div[data-state="active"] { color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
+    .boxes div[data-state="done"] { color: var(--pen); }
+    .boxes div[data-state="done"]::after { content: ""; position: absolute; inset: 6px; background: repeating-linear-gradient(-45deg, var(--pen) 0 1.2px, transparent 1.2px 5px); opacity: .35; }
+    .tools { display: flex; align-items: center; gap: .35rem; }
+    .reset-btn { height: 40px; display: inline-flex; align-items: center; gap: .35rem; padding: 0 .8rem; border-radius: 6px; border: 1.5px solid var(--ink); background: var(--surface); font-weight: 600; font-size: .95rem; }
+    .reset-btn svg { width: 17px; height: 17px; }
+    .reset-btn:disabled { visibility: hidden; }
+    .tap { flex: 1; display: flex; flex-direction: column; cursor: pointer; -webkit-user-select: none; user-select: none; outline: none; border-radius: 6px; }
+    .tap:focus-visible { box-shadow: 0 0 0 2px var(--pen); }
+    .cta { margin: 0; padding: .3rem 0 .55rem; text-align: center; font-size: .95rem; font-weight: 500; color: var(--muted); }
+    :root[data-phase="idle"] .cta, :root[data-phase="paused"] .cta, :root[data-phase="done"] .cta { font-size: 1.25rem; font-weight: 600; color: var(--pen); }
+    /* Chart */
+    .tooth { fill: var(--surface); stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; }
+    .groove { fill: none; stroke: var(--line-strong); stroke-width: .9; stroke-linecap: round; }
+    .hatch { fill: url(#hatch); stroke: none; }
+    .cur .tooth { stroke: var(--red); stroke-width: 1.6; }
+    .done .tooth { stroke: var(--pen); }
+    .fdi { fill: var(--muted); font-size: 8.5px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+    .cur .fdi, .fdi.cur { fill: var(--red); font-weight: 700; }
+    .tongue { fill: var(--surface); stroke: var(--ink); stroke-width: 1.1; }
+    .tongue.cur { stroke: var(--red); stroke-width: 1.6; }
+    .tgroove { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+    .axis { stroke: var(--line-strong); stroke-width: .8; stroke-dasharray: 2 4; }
+    .tag { fill: var(--ink); font-size: 12px; font-weight: 700; }
+    .cnum { fill: var(--red); font-size: 76px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Brush Timer</h1>
+      <div class="tools">
+      <button id="reset" class="reset-btn" aria-label="Reset session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button>
+      <button id="gear" class="icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      </div>
+    </header>
+    <div id="tap" class="tap" role="button" tabindex="0" aria-label="Start or pause">
+    <section class="stage"><svg id="svg" viewBox="0 0 320 420" aria-label="Mouth diagram"></svg></section>
+    <p id="cta" class="cta"></p>
+    <div class="form">
+      <div><div class="field">Zone</div><div id="label"></div></div>
+      <div id="big" class="big num"></div>
+      <div id="sub" class="sub"></div>
+    </div>
+    <div class="boxes" id="boxes" aria-hidden="true"></div>
+    <p id="hint" class="hint" hidden></p>
+    </div>
+  </main>
+  <script>
+    const DEFAULTS = { startup: 5, sector: 30, autoStart: false, theme: "system" };
+    const RANGES = { startup: [0, 15, 1], sector: [10, 60, 5] };
+    const WARN_TICKS_S = [3, 2, 1];            // soft ticks before each change
+    const VIBE_CHANGE = 200;                    // ms, first-sector start + every change
+    const VIBE_END = [220, 120, 220, 120, 420]; // three pulses at the end
+    const STORE = "brush-timer:";
+    const STEPS = [
+      { id: "ur", short: "UR", label: "Upper right", arch: "upper" },
+      { id: "br", short: "BR", label: "Bottom right", arch: "lower" },
+      { id: "ul", short: "UL", label: "Upper left", arch: "upper" },
+      { id: "bl", short: "BL", label: "Bottom left", arch: "lower" },
+      { id: "uf", short: "UF", label: "Upper front", arch: "upper" },
+      { id: "bf", short: "BF", label: "Bottom front", arch: "lower" },
+      { id: "tg", short: "T", label: "Tongue", arch: "tongue" },
+    ];
+
+    // ---- Anatomy: realistic top-down dental arches (mirror view: screen right = user's right) ----
+    // Each arch is a curve y = d·(x/w)^k from the midline; teeth are laid along it by arclength
+    // using real mesiodistal widths (mm), so molars are big, incisors are thin blades.
+    const G = (() => {
+      const W = 320, H = 392;
+      const UPPER = [[8.6, 7.0, "incisor"], [6.6, 6.2, "incisor"], [7.6, 8.0, "canine"], [7.0, 9.0, "premolar"], [6.6, 9.0, "premolar"], [10.2, 11.2, "molar"], [9.2, 10.8, "molar"]];
+      const LOWER = [[5.2, 5.8, "incisor"], [5.8, 6.2, "incisor"], [6.9, 7.6, "canine"], [7.0, 7.8, "premolar"], [7.2, 8.2, "premolar"], [11.2, 10.4, "molar"], [10.4, 10.0, "molar"]];
+      const ARCH = {
+        upper: { cx: 160, y0: 22, w: 104, d: 156, k: 2.6, dir: 1, sizes: UPPER },
+        lower: { cx: 160, y0: 372, w: 98, d: 140, k: 2.5, dir: -1, sizes: LOWER },
+      };
+      const GAP = 0.45, MID = 0.2; // mm between teeth / at the midline
+
+      for (const a of Object.values(ARCH)) {
+        const n = 600, xs = [], ys = [], ss = [0];
+        for (let j = 0; j <= n; j++) { const t = j / n; xs.push(a.w * t); ys.push(a.d * Math.pow(t, a.k)); }
+        for (let j = 1; j <= n; j++) ss.push(ss[j - 1] + Math.hypot(xs[j] - xs[j - 1], ys[j] - ys[j - 1]));
+        Object.assign(a, { xs, ys, ss, L: ss[n] });
+        const mm = a.sizes.reduce((t, [w]) => t + w, 0) + GAP * (a.sizes.length - 1) + MID;
+        a.scale = a.L / mm;
+        let acc = MID;
+        a.slots = a.sizes.map(([w]) => { const s = (acc + w / 2) * a.scale; acc += w + GAP; return s; });
+        a.B = (MID + a.sizes.slice(0, 3).reduce((t, [w]) => t + w, 0) + GAP * 2.5) * a.scale; // canine | premolar
+      }
+
+      // Point on the arch at signed arclength σ (σ > 0 = screen right), pushed `off` outward.
+      const at = (arch, sig, off = 0) => {
+        const a = ARCH[arch], sgn = sig < 0 ? -1 : 1, s = Math.min(a.L, Math.abs(sig));
+        let lo = 0, hi = a.ss.length - 1;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a.ss[m] < s) lo = m; else hi = m; }
+        const f = (s - a.ss[lo]) / (a.ss[hi] - a.ss[lo] || 1);
+        const x = a.xs[lo] + (a.xs[hi] - a.xs[lo]) * f, y = a.ys[lo] + (a.ys[hi] - a.ys[lo]) * f;
+        let tx = a.xs[hi] - a.xs[lo], ty = a.ys[hi] - a.ys[lo]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+        tx *= sgn; ty *= a.dir;                     // tangent pointing away from the midline
+        const k = sgn * a.dir, nx = k * ty, ny = -k * tx; // outward (lips/cheeks side)
+        return { x: a.cx + sgn * x + nx * off, y: a.y0 + a.dir * y + ny * off, tx, ty, nx, ny, flip: k };
+      };
+
+      // Occlusal outlines in a local frame: x along the arch (away from midline), -y = outward.
+      const SHAPE = {
+        incisor: (w, d) => ({
+          o: `M${-w / 2} ${-d * 0.18}Q${-w * 0.5} ${-d / 2} 0 ${-d / 2}Q${w * 0.5} ${-d / 2} ${w / 2} ${-d * 0.18}Q${w * 0.4} ${d * 0.36} 0 ${d / 2}Q${-w * 0.4} ${d * 0.36} ${-w / 2} ${-d * 0.18}Z`,
+          g: `M${-w * 0.36} ${-d * 0.22}Q0 ${-d * 0.3} ${w * 0.36} ${-d * 0.22}`,
+        }),
+        canine: (w, d) => ({
+          o: `M0 ${-d / 2}Q${w * 0.52} ${-d * 0.36} ${w / 2} ${d * 0.02}Q${w * 0.42} ${d * 0.46} 0 ${d / 2}Q${-w * 0.42} ${d * 0.46} ${-w / 2} ${d * 0.02}Q${-w * 0.52} ${-d * 0.36} 0 ${-d / 2}Z`,
+          g: `M${-w * 0.3} ${d * 0.02}L0 ${-d * 0.2}L${w * 0.3} ${d * 0.02}`,
+        }),
+        premolar: (w, d) => ({
+          o: `M${-w / 2} 0C${-w / 2} ${-d * 0.68} ${w / 2} ${-d * 0.68} ${w / 2} 0C${w / 2} ${d * 0.64} ${-w / 2} ${d * 0.64} ${-w / 2} 0Z`,
+          g: `M${-w * 0.28} ${-d * 0.02}Q0 ${d * 0.08} ${w * 0.28} ${-d * 0.02}`,
+        }),
+        molar: (w, d) => {
+          const r = Math.min(w, d) * 0.3, X = w / 2, Y = d / 2, b = 0.035;
+          return {
+            o: `M${-X + r} ${-Y}Q${-w * 0.22} ${-Y * (1 + b)} 0 ${-Y * (1 - b)}Q${w * 0.22} ${-Y * (1 + b)} ${X - r} ${-Y}Q${X} ${-Y} ${X} ${-Y + r}` +
+              `Q${X * (1 + b)} 0 ${X} ${Y - r}Q${X} ${Y} ${X - r} ${Y}Q${w * 0.22} ${Y * (1 + b)} 0 ${Y * (1 - b)}Q${-w * 0.22} ${Y * (1 + b)} ${-X + r} ${Y}` +
+              `Q${-X} ${Y} ${-X} ${Y - r}Q${-X * (1 + b)} 0 ${-X} ${-Y + r}Q${-X} ${-Y} ${-X + r} ${-Y}Z`,
+            g: `M${-w * 0.3} ${-d * 0.04}Q0 ${d * 0.1} ${w * 0.3} ${-d * 0.04}M${-w * 0.02} ${d * 0.04}L${-w * 0.1} ${-d * 0.32}M${-w * 0.02} ${d * 0.04}L${w * 0.08} ${d * 0.33}`,
+          };
+        },
+      };
+      const f1 = (n) => +n.toFixed(2);
+      const mkTooth = (arch, side, idx) => {
+        const a = ARCH[arch], [mw, md, kind] = a.sizes[idx], w = mw * a.scale, d = md * a.scale;
+        const p = at(arch, side * a.slots[idx]);
+        const ang = (Math.atan2(p.ty, p.tx) * 180) / Math.PI;
+        const quad = arch === "upper" ? (side > 0 ? 1 : 2) : side > 0 ? 4 : 3;
+        const sh = SHAPE[kind](w, d);
+        return {
+          arch, side, idx, kind, w, d, x: f1(p.x), y: f1(p.y), ang: f1(ang), flip: p.flip, fdi: quad * 10 + idx + 1,
+          nx: p.nx, ny: p.ny, transform: `translate(${f1(p.x)} ${f1(p.y)}) rotate(${f1(ang)}) scale(1 ${p.flip})`,
+          path: sh.o.replace(/-?\d+\.\d+/g, (m) => String(f1(+m))), groove: sh.g.replace(/-?\d+\.\d+/g, (m) => String(f1(+m))),
+        };
+      };
+
+      // Travel order per zone (matches STEPS): [arch, side, tooth indices]; side +1 = screen right.
+      // Sides go back → front on top and front → back on the bottom, so each hop is short.
+      const ZONES = [
+        [["upper", 1, [6, 5, 4, 3]]],
+        [["lower", 1, [3, 4, 5, 6]]],
+        [["upper", -1, [6, 5, 4, 3]]],
+        [["lower", -1, [3, 4, 5, 6]]],
+        [["upper", 1, [2, 1, 0]], ["upper", -1, [0, 1, 2]]],
+        [["lower", -1, [2, 1, 0]], ["lower", 1, [0, 1, 2]]],
+      ];
+      const zones = ZONES.map((parts, zone) => {
+        const list = parts.flatMap(([arch, side, ids]) => ids.map((i) => ({ ...mkTooth(arch, side, i), tdir: ids[0] > ids[ids.length - 1] ? -1 : 1 })));
+        const tot = list.reduce((t, x) => t + x.w, 0); let acc = 0;
+        list.forEach((t) => { t.zone = zone; t.p0 = acc / tot; acc += t.w; t.p1 = acc / tot; });
+        return list;
+      });
+      const all = zones.flat();
+
+      const tongue = {
+        path: "M160 222C196 220 218 232 218 258C218 290 194 326 172 341C164 346 156 346 148 341C126 326 102 290 102 258C102 232 124 220 160 222Z",
+        groove: "M160 234Q157 282 160 330",
+        top: 220, bottom: 346, left: 100, right: 220,
+      };
+      return { W, H, all, tongue, center: { x: 160, y: 112 }, mid: 196 };
+    })();
+
+    // Fill fraction (0..1) of a tooth for the current render state.
+    function toothFill(s, t) {
+      if (s.phase === "done" || t.zone < s.step) return 1;
+      if (s.phase !== "running" || t.zone > s.step) return 0;
+      return Math.max(0, Math.min(1, (s.progress - t.p0) / (t.p1 - t.p0)));
+    }
+    // Clip rect (tooth-local x, width) that sweeps across a tooth in brushing direction.
+    function sweep(t, f, pad = 1) {
+      const w = (t.w + pad * 2) * f;
+      return { x: t.tdir > 0 ? -t.w / 2 - pad : t.w / 2 + pad - w, width: w };
+    }
+    function zoneFill(s, i) {
+      if (s.phase === "done" || i < s.step) return 1;
+      return s.phase === "running" && i === s.step ? s.progress : 0;
+    }
+
+    const svgEl = (tag, attrs = {}, parent) => {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(el);
+      return el;
+    };
+
+    // ---- Settings + theme ----
+    const settings = (() => {
+      const s = { ...DEFAULTS };
+      try { Object.assign(s, JSON.parse(localStorage.getItem(STORE + "settings") || "{}")); } catch {}
+      return s;
+    })();
+    const saveSettings = () => localStorage.setItem(STORE + "settings", JSON.stringify(settings));
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+      const t = settings.theme === "system" ? (mq.matches ? "dark" : "light") : settings.theme;
+      document.documentElement.dataset.theme = t;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#fff";
+    }
+    mq.addEventListener("change", applyTheme);
+
+    // ---- Audio (synthesized) ----
+    let ctx = null;
+    function audio() {
+      if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function tone(freq, start, dur, { type = "sine", gain = 0.2, attack = 0.005, glideTo = null } = {}) {
+      const c = audio(); if (!c || c.state !== "running") return;
+      const t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur * 0.6);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    }
+    const sounds = {
+      tick: () => tone(1400, 0, 0.05, { type: "triangle", gain: 0.12 }),
+      punch: () => { tone(523, 0, 0.12, { type: "square", gain: 0.09 }); tone(784, 0.1, 0.22, { type: "square", gain: 0.1 }); tone(1568, 0.1, 0.18, { gain: 0.05 }); },
+      chord: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 1.4, { type: "triangle", gain: 0.11, attack: 0.02 })),
+    };
+    const vibrate = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+
+    // ---- Wake lock ----
+    let wake = null;
+    async function holdWake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); } } catch {} }
+    function dropWake() { try { wake && wake.release(); } catch {} wake = null; }
+
+    // ---- Timer state machine: idle → countdown → running → paused → done ----
+    const st = { phase: "idle", accum: 0, since: 0, last: -1, events: [], pausedFrom: null };
+    const C = () => settings.startup * 1000, S = () => settings.sector * 1000, TOTAL = () => C() + STEPS.length * S();
+    const now = () => performance.now();
+    const elapsed = () => (st.phase === "countdown" || st.phase === "running" ? st.accum + (now() - st.since) : st.accum);
+
+    function buildEvents() {
+      const ev = [], c = C(), s = S();
+      for (let k = 0; k < settings.startup; k++) ev.push({ t: k * 1000, cue: "count" });
+      ev.push({ t: c, cue: "start" });
+      STEPS.forEach((_, i) => {
+        const end = c + (i + 1) * s;
+        WARN_TICKS_S.forEach((w) => ev.push({ t: end - w * 1000, cue: "warn" }));
+        ev.push({ t: end, cue: i === STEPS.length - 1 ? "end" : "change" });
+      });
+      st.events = ev.sort((a, b) => a.t - b.t);
+    }
+    function fire(cue) {
+      if (cue === "count" || cue === "warn") sounds.tick();
+      else if (cue === "start" || cue === "change") { sounds.punch(); vibrate(VIBE_CHANGE); }
+      else if (cue === "end") { sounds.chord(); vibrate(VIBE_END); }
+    }
+    function position(e = elapsed()) {
+      const c = C(), s = S();
+      if (st.phase === "idle") return { phase: "idle", step: -1, progress: 0 };
+      if (e >= TOTAL() || st.phase === "done") return { phase: "done", step: STEPS.length, progress: 1 };
+      if (e < c) return { phase: "countdown", step: -1, progress: 0, count: Math.ceil((c - e) / 1000) };
+      const step = Math.min(STEPS.length - 1, Math.floor((e - c) / s));
+      const inStep = e - c - step * s;
+      return { phase: "running", step, progress: inStep / s, left: Math.ceil((s - inStep) / 1000) };
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (sec) => Math.floor(sec / 60) + ":" + String(Math.round(sec % 60)).padStart(2, "0");
+
+    function start() {
+      audio(); buildEvents();
+      st.accum = 0; st.last = -1; st.since = now();
+      st.phase = settings.startup > 0 ? "countdown" : "running";
+      holdWake(); loop();
+    }
+    function pause() {
+      if (st.phase !== "countdown" && st.phase !== "running") return;
+      st.accum = elapsed(); st.pausedFrom = st.phase; st.phase = "paused"; st.last = st.accum;
+      dropWake(); render();
+    }
+    function resume() {
+      if (st.phase !== "paused") return;
+      audio(); st.since = now(); st.phase = st.accum < C() ? "countdown" : "running";
+      holdWake(); loop();
+    }
+    function reset() { st.phase = "idle"; st.accum = 0; st.last = -1; dropWake(); render(); }
+    function finish() { st.phase = "done"; st.accum = TOTAL(); dropWake(); render(); }
+
+    let raf = 0;
+    function loop() {
+      cancelAnimationFrame(raf);
+      const tick = () => {
+        if (st.phase !== "countdown" && st.phase !== "running") return;
+        const e = elapsed();
+        for (const ev of st.events) if (ev.t > st.last && ev.t <= e) fire(ev.cue);
+        st.last = e;
+        if (e >= TOTAL()) return finish();
+        if (st.phase === "countdown" && e >= C()) st.phase = "running";
+        render(); raf = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    // ---- Rendering ----
+    function render() {
+      const p = position();
+      const shown = st.phase === "paused" ? { ...position(st.accum), paused: true } : p;
+      if (st.phase === "paused") shown.phase = position(st.accum).phase === "countdown" ? "countdown" : "running";
+      const root = document.documentElement;
+      root.dataset.phase = st.phase;
+      root.dataset.view = shown.phase;
+      const set = (id, v) => { const el = $(id); if (el && el.textContent !== String(v)) el.textContent = v; };
+      if (shown.phase === "idle") {
+        set("big", fmt(TOTAL() / 1000 - settings.startup));
+        set("label", "Ready");
+        set("sub", STEPS.length + " zones, " + settings.sector + " s each");
+        set("center", "");
+      } else if (shown.phase === "countdown") {
+        set("center", shown.count); set("big", shown.count);
+        set("label", st.phase === "paused" ? "Paused" : "Get ready");
+        set("sub", "First: " + STEPS[0].label.toLowerCase());
+      } else if (shown.phase === "running") {
+        set("center", ""); set("big", shown.left);
+        set("label", STEPS[shown.step].label);
+        const left = TOTAL() - st.accum - (st.phase === "paused" ? 0 : now() - st.since);
+        set("sub", (st.phase === "paused" ? "Paused, " : "Zone " + (shown.step + 1) + " of " + STEPS.length + ", ") + fmt(Math.max(0, left) / 1000) + " left");
+      } else {
+        set("center", ""); set("big", fmt(STEPS.length * settings.sector));
+        set("label", "Done"); set("sub", "All " + STEPS.length + " zones brushed");
+      }
+      $("reset").disabled = st.phase === "idle" || st.phase === "done";
+      document.querySelectorAll("[data-dot]").forEach((d, i) => { d.dataset.state = shown.phase === "done" || i < shown.step ? "done" : i === shown.step ? "active" : "todo"; });
+      LOOK.update({ ...shown, paused: st.phase === "paused", total: shown.phase === "done" ? 1 : shown.phase === "running" ? (shown.step + shown.progress) / STEPS.length : 0 });
+    }
+
+    // ---- Settings sheet + reset confirm ----
+    function buildChrome() {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `
+      <div class="scrim" id="scrim" hidden></div>
+      <section class="sheet" id="sheet" role="dialog" aria-label="Settings" aria-hidden="true">
+        <div class="grab"></div>
+        <div class="sheet-head"><h2>Settings</h2><button class="sheet-close" id="sheetClose" aria-label="Close">✕</button></div>
+        <div class="srow"><div><div class="stitle">Startup</div><div class="ssub">Countdown before the first zone</div></div>
+          <div class="stepper"><button data-k="startup" data-d="-1" aria-label="Less">−</button><output id="o-startup"></output><button data-k="startup" data-d="1" aria-label="More">+</button></div></div>
+        <div class="srow"><div><div class="stitle">Per zone</div><div class="ssub" id="o-total"></div></div>
+          <div class="stepper"><button data-k="sector" data-d="-1" aria-label="Less">−</button><output id="o-sector"></output><button data-k="sector" data-d="1" aria-label="More">+</button></div></div>
+        <div class="srow"><div><div class="stitle">Auto-start</div><div class="ssub">Start the countdown on open</div></div>
+          <button class="switch" id="o-auto" role="switch" aria-checked="false" aria-label="Auto-start"><span></span></button></div>
+        <div class="srow stack"><div class="stitle">Theme</div>
+          <div class="seg" id="o-theme"><button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="system">System</button></div></div>
+      </section>
+      <section class="confirm" id="confirm" role="alertdialog" aria-label="Reset session" hidden>
+        <div class="ctitle">Reset this session?</div><div class="csub">The timer goes back to the start.</div>
+        <div class="cbtns"><button id="cNo">Keep going</button><button id="cYes" class="danger">Reset</button></div>
+      </section>`;
+      document.body.append(...wrap.children);
+    }
+    function syncSheet() {
+      $("o-startup").textContent = settings.startup + " s";
+      $("o-sector").textContent = settings.sector + " s";
+      $("o-total").textContent = fmt(STEPS.length * settings.sector) + " total";
+      $("o-auto").setAttribute("aria-checked", String(settings.autoStart));
+      document.querySelectorAll("#o-theme button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === settings.theme)));
+      document.querySelectorAll(".stepper button").forEach((b) => {
+        const [lo, hi] = RANGES[b.dataset.k], v = settings[b.dataset.k];
+        b.disabled = b.dataset.d < 0 ? v <= lo : v >= hi;
+      });
+    }
+    const openSheet = () => { pause(); syncSheet(); $("scrim").hidden = false; requestAnimationFrame(() => document.body.classList.add("sheet-open")); $("sheet").setAttribute("aria-hidden", "false"); };
+    const closeSheet = () => { document.body.classList.remove("sheet-open"); $("sheet").setAttribute("aria-hidden", "true"); setTimeout(() => ($("scrim").hidden = !document.body.classList.contains("sheet-open") && !document.body.classList.contains("confirm-open")), 260); };
+    const openConfirm = () => { pause(); $("confirm").hidden = false; $("scrim").hidden = false; document.body.classList.add("confirm-open"); };
+    const closeConfirm = () => { $("confirm").hidden = true; document.body.classList.remove("confirm-open"); $("scrim").hidden = true; };
+
+    function changeSetting(k, d) {
+      const [lo, hi, step] = RANGES[k], before = settings[k];
+      settings[k] = Math.min(hi, Math.max(lo, before + d * step));
+      // Keep the session where it was when times change mid-session.
+      if (st.phase === "paused") {
+        const pos = position(st.accum);
+        if (k === "sector" && pos.phase === "running") st.accum = settings.startup * 1000 + (pos.step + pos.progress) * settings.sector * 1000;
+        if (k === "startup") st.accum = Math.max(0, st.accum + (settings.startup - before) * 1000);
+        st.last = st.accum; buildEvents();
+      }
+      saveSettings(); syncSheet(); render();
+    }
+
+    function hints() {
+      const h = $("hint"); if (!h) return;
+      const soundBlocked = ctx && ctx.state !== "running";
+      const vibeBlocked = "vibrate" in navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive;
+      const msg = soundBlocked ? "Tap to enable sound" : vibeBlocked && st.phase !== "idle" ? "Tap to enable vibration" : "";
+      h.textContent = msg; h.hidden = !msg;
+    }
+
+    function init() {
+      applyTheme();
+      buildChrome();
+      LOOK.build($("svg"));
+      const toggle = () => {
+        if (st.phase === "idle" || st.phase === "done") start();
+        else if (st.phase === "paused") resume();
+        else pause();
+      };
+      // Everything below the top bar starts, pauses and resumes.
+      const tap = $("tap");
+      tap.addEventListener("click", toggle);
+      tap.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+      $("reset").addEventListener("click", openConfirm);
+      $("cNo").addEventListener("click", () => { closeConfirm(); });
+      $("cYes").addEventListener("click", () => { closeConfirm(); reset(); });
+      $("gear").addEventListener("click", openSheet);
+      $("sheetClose").addEventListener("click", closeSheet);
+      $("scrim").addEventListener("click", () => { closeSheet(); closeConfirm(); });
+      document.querySelectorAll(".stepper button").forEach((b) => b.addEventListener("click", () => changeSetting(b.dataset.k, Number(b.dataset.d))));
+      $("o-auto").addEventListener("click", () => { settings.autoStart = !settings.autoStart; saveSettings(); syncSheet(); });
+      document.querySelectorAll("#o-theme button").forEach((b) => b.addEventListener("click", () => { settings.theme = b.dataset.t; saveSettings(); applyTheme(); syncSheet(); }));
+      document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+      document.addEventListener("pointerdown", () => { audio(); setTimeout(hints, 50); }, true);
+      setInterval(hints, 1000);
+      render();
+      if (settings.autoStart) start();
+    }
+
+    // ---- Chart drawing ----
+    const LOOK = {
+      build(svg) {
+        const defs = svgEl("defs", {}, svg);
+        const pat = svgEl("pattern", { id: "hatch", width: 4, height: 4, patternUnits: "userSpaceOnUse", patternTransform: "rotate(-45)" }, defs);
+        svgEl("rect", { width: 1.3, height: 4, fill: "var(--pen)" }, pat);
+        svgEl("line", { class: "axis", x1: 160, y1: 8, x2: 160, y2: 412 }, svg);
+        svgEl("line", { class: "axis", x1: 10, y1: G.mid, x2: 310, y2: G.mid }, svg);
+        this.teeth = G.all.map((t) => {
+          const g = svgEl("g", {}, svg), body = svgEl("g", { transform: t.transform }, g);
+          svgEl("path", { class: "tooth", d: t.path }, body);
+          const clip = svgEl("clipPath", { id: "c" + t.fdi }, defs);
+          const r = svgEl("rect", { x: -t.w / 2 - 1, y: -t.d / 2 - 1, width: 0, height: t.d + 2 }, clip);
+          svgEl("path", { class: "hatch", d: t.path, "clip-path": `url(#c${t.fdi})` }, body);
+          svgEl("path", { class: "groove", d: t.groove }, body);
+          const off = t.d / 2 + 9;
+          svgEl("text", { class: "fdi num", x: (t.x + t.nx * off).toFixed(1), y: (t.y + t.ny * off).toFixed(1) }, g).textContent = t.fdi;
+          return { t, g, r };
+        });
+        const T = G.tongue;
+        const tclip = svgEl("clipPath", { id: "ct" }, defs);
+        this.tr = svgEl("rect", { x: T.left, y: T.top, width: T.right - T.left, height: 0 }, tclip);
+        this.tongue = svgEl("path", { class: "tongue", d: T.path }, svg);
+        svgEl("path", { class: "hatch", d: T.path, "clip-path": "url(#ct)" }, svg);
+        svgEl("path", { class: "tgroove", d: T.groove }, svg);
+        svgEl("text", { class: "tag", x: 312, y: G.mid - 6, "text-anchor": "end" }, svg).textContent = "R";
+        svgEl("text", { class: "tag", x: 8, y: G.mid - 6 }, svg).textContent = "L";
+        svgEl("text", { class: "cnum num", id: "center", x: G.center.x, y: G.center.y }, svg);
+        document.getElementById("boxes").innerHTML = STEPS.map((z) => `<div data-dot>${z.short}</div>`).join("");
+        this.cta = document.getElementById("cta");
+      },
+      update(s) {
+        for (const { t, g, r } of this.teeth) {
+          const f = toothFill(s, t);
+          const c = sweep(t, f); r.setAttribute("x", c.x); r.setAttribute("width", c.width);
+          g.classList.toggle("done", f >= 1);
+          g.classList.toggle("cur", s.phase === "running" && t.zone === s.step && f < 1);
+        }
+        const T = G.tongue, p = zoneFill(s, 6);
+        this.tr.setAttribute("height", (T.bottom - T.top) * p);
+        this.tongue.classList.toggle("cur", s.phase === "running" && s.step === 6);
+        const msg = { idle: "Tap anywhere to start", countdown: "Tap to pause", running: "Tap to pause", paused: "Tap to resume", done: "Tap to brush again" }[st.phase];
+        if (this.cta.textContent !== msg) this.cta.textContent = msg;
+      },
+    };
+
+    init();
+  </script>
+</body>
+</html>

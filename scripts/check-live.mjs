@@ -45,7 +45,7 @@ for (const path of ["/middleware.js", "/api/_lib/session.js", "/api/_lib/totp.js
   check(code !== 200, `${path} is not served (${code})`);
 }
 
-for (const path of ["/meal-prep-cook/", "/meal-prep/", "/qr-code/", "/qr-code/qrcode.min.js", "/assets/icon-192.png"]) {
+for (const path of ["/brush-timer/", "/brush-timer/barlow-semi-condensed-600.woff2", "/meal-prep-cook/", "/meal-prep/", "/qr-code/", "/qr-code/qrcode.min.js", "/assets/icon-192.png"]) {
   check((await status(path)) === 200, `${path} is 200`);
 }
 
