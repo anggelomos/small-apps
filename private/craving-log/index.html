@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" id="themeColor">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Craving Log</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23fff'/%3E%3Ctext x='24' y='33' font-size='26' text-anchor='middle'%3E%F0%9F%AB%A7%3C/text%3E%3C/svg%3E">
+  <script>
+    // Apply the saved theme before first paint ("system" = follow the OS).
+    (() => {
+      const t = localStorage.getItem("craving-log:theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --soft: #f5f5f5;
+      --ink: #0a0a0a;
+      --on-ink: #ffffff;
+      --muted: #666666;
+      --faint: #9a9a9a;
+      --line: #e7e7e7;
+      --line-strong: #bdbdbd;
+      --focus: #f0f0f0;
+      --danger: #b42318;
+      --danger-line: #e2b4b4;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    /* Dark palette: forced, or following the OS when no choice is saved. */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --soft: #222222;
+      --ink: #f2f2f2;
+      --on-ink: #0d0d0d;
+      --muted: #a3a3a3;
+      --faint: #6f6f6f;
+      --line: #2c2c2c;
+      --line-strong: #555555;
+      --focus: #262626;
+      --danger: #ff8a80;
+      --danger-line: #6b2d2a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #0d0d0d;
+        --surface: #161616;
+        --soft: #222222;
+        --ink: #f2f2f2;
+        --on-ink: #0d0d0d;
+        --muted: #a3a3a3;
+        --faint: #6f6f6f;
+        --line: #2c2c2c;
+        --line-strong: #555555;
+        --focus: #262626;
+        --danger: #ff8a80;
+        --danger-line: #6b2d2a;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, p { margin: 0; }
+    button, input, textarea { font: inherit; color: inherit; }
+
+    .page {
+      width: min(100%, 30rem);
+      margin: 0 auto;
+      padding: max(0.75rem, env(safe-area-inset-top)) 1.25rem calc(2.5rem + env(safe-area-inset-bottom));
+    }
+
+    /* ---------- Top bar ---------- */
+    .top { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; margin-bottom: 0.75rem; }
+    .spacer { flex: 1; }
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .icon-btn:active { background: var(--soft); }
+    .icon-btn svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .back { margin-left: -0.75rem; }
+    .theme { margin-right: -0.75rem; color: var(--muted); }
+    .steps { color: var(--faint); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+    .start-over {
+      min-height: 2.5rem;
+      padding: 0 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .pending {
+      min-height: 2.5rem;
+      padding: 0 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .start-over.confirm { border-color: var(--danger-line); color: var(--danger); }
+
+    section { display: grid; gap: 1rem; }
+    h1 { font-size: 1.6rem; line-height: 1.15; font-weight: 720; }
+    .sub { margin-top: -0.5rem; color: var(--muted); font-size: 0.95rem; }
+    .label { margin-top: 0.5rem; color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    /* ---------- Fields ---------- */
+    .field { display: grid; gap: 0.45rem; }
+    .field > span { font-weight: 600; }
+    textarea, .picker-field {
+      width: 100%;
+      padding: 0.85rem 0.95rem;
+      border: 1px solid var(--line);
+      border-radius: 0.9rem;
+      background: var(--surface);
+      font-size: 1.05rem;
+      line-height: 1.4;
+      outline: 0;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    textarea { resize: vertical; min-height: 5.5rem; }
+    textarea:focus, .picker-field[aria-expanded="true"] { border-color: var(--line-strong); box-shadow: 0 0 0 4px var(--focus); }
+    .count { margin-top: -0.55rem; color: var(--faint); font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .count.ok { color: var(--ink); }
+
+    /* ---------- Date/time picker ---------- */
+    .picker-field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 3.25rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .picker-field svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .picker {
+      display: grid;
+      gap: 1.1rem;
+      margin-top: 0.15rem;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--surface);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.08);
+    }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+    .cal-head b { font-size: 0.98rem; font-weight: 650; }
+    .nav {
+      display: grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border: 0;
+      border-radius: 0.6rem;
+      background: none;
+      cursor: pointer;
+    }
+    .nav:active, .nav:hover { background: var(--soft); }
+    .nav:disabled { opacity: 0.25; background: none; cursor: default; }
+    .nav svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 0.15rem; }
+    .dow { padding: 0.3rem 0; color: var(--faint); font-size: 0.75rem; font-weight: 600; text-align: center; }
+    .day {
+      justify-self: center;
+      width: 100%;
+      max-width: 2.5rem;
+      aspect-ratio: 1;
+      padding: 0;
+      border: 0;
+      border-radius: 0.6rem;
+      background: none;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .day:hover { background: var(--soft); }
+    .day.today { color: #e03e3e; font-weight: 700; }
+    .day[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 650; }
+    .day:disabled { color: var(--faint); opacity: 0.45; background: none; cursor: default; }
+    .time { display: grid; gap: 0.5rem; align-content: start; }
+    .time-label { color: var(--muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+    .chips { display: grid; gap: 0.35rem; margin-bottom: 0.4rem; }
+    .chips.hours { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .chips.mins { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .chips.ampm { grid-template-columns: 1fr 1fr; }
+    .chip {
+      min-height: 2.6rem;
+      border: 1px solid var(--line);
+      border-radius: 0.6rem;
+      background: var(--surface);
+      font-size: 0.92rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+    .chip:disabled { opacity: 0.3; cursor: default; }
+    .picker-done { grid-column: 1 / -1; min-height: 3rem; }
+
+    /* Wide screens: time column to the right of the calendar. */
+    @media (min-width: 640px) {
+      .picker { grid-template-columns: minmax(0, 1fr) 9rem; align-items: start; }
+      .time { gap: 0.4rem; }
+      .chips { gap: 0.3rem; margin-bottom: 0.3rem; }
+      .chip { min-height: 2rem; border-radius: 0.5rem; font-size: 0.84rem; }
+      .chips.hours { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .chips.mins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* ---------- Cards ---------- */
+    .cards { display: grid; gap: 0.6rem; }
+    .cards.cravings { display: flex; flex-wrap: wrap; justify-content: center; }
+    .cards.cravings .card { flex: 0 0 calc((100% - 1.2rem) / 3); }
+    .cards.activities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card {
+      position: relative;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 0.35rem;
+      min-height: 5.5rem;
+      padding: 0.7rem 0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--surface);
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 120ms ease;
+    }
+    .card:active { transform: scale(0.97); }
+    .card .emoji { font-size: 1.6rem; line-height: 1; }
+    .card[aria-checked="true"] { border-color: var(--ink); background: var(--soft); box-shadow: 0 0 0 1px var(--ink) inset; }
+    .order {
+      position: absolute;
+      top: 0.45rem;
+      right: 0.5rem;
+      display: grid;
+      place-items: center;
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .consequence {
+      padding: 0.95rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--soft);
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    /* ---------- Checklist ---------- */
+    .checklist { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      width: 100%;
+      min-height: 4rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--surface);
+      text-align: left;
+      font-size: 1.02rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check .box {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 1.6rem;
+      height: 1.6rem;
+      border: 2px solid var(--line-strong);
+      border-radius: 0.5rem;
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+    .check .box svg { width: 1rem; height: 1rem; fill: none; stroke: var(--on-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+    .check .name { flex: 1; }
+    .check[aria-checked="true"] .box { background: var(--ink); border-color: var(--ink); }
+    .check[aria-checked="true"] .box svg { opacity: 1; }
+    .check[aria-checked="true"] .name { color: var(--muted); }
+
+    /* ---------- Buttons ---------- */
+    .actions { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
+    .actions.two { grid-template-columns: 1fr 1fr; }
+    .btn {
+      min-height: 3.5rem;
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--ink);
+      border-radius: 1rem;
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 1rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: opacity 160ms ease, transform 120ms ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.28; cursor: default; transform: none; }
+
+    /* ---------- End screen ---------- */
+    .end {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      background: var(--bg);
+      cursor: pointer;
+      animation: fade 240ms ease;
+    }
+    .end p { max-width: 22rem; font-size: 1.7rem; line-height: 1.3; font-weight: 680; text-align: center; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="top">
+      <button class="icon-btn back" id="back" type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="spacer"></span>
+      <span class="steps" id="stepLabel"></span>
+      <button class="pending" id="pending" type="button" title="Not saved to Notion yet. Tap to retry." hidden></button>
+      <button class="start-over" id="startOver" type="button">Start over</button>
+      <button class="icon-btn theme" id="theme" type="button">
+        <svg data-icon="system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>
+        <svg data-icon="light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>
+        <svg data-icon="dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+    </div>
+
+    <section data-step="1">
+      <h1>Why are you here?</h1>
+      <textarea id="why" rows="3" placeholder="What's going on right now?" aria-label="Why are you here?"></textarea>
+      <div class="count" id="whyCount"></div>
+
+      <h2 class="label">The craving</h2>
+      <div class="cards cravings" id="cravings" role="radiogroup" aria-label="Craving"></div>
+      <p class="consequence" id="consequence" aria-live="polite" hidden></p>
+
+      <div class="actions two">
+        <button class="btn" id="already" type="button">I already did it</button>
+        <button class="btn" id="want" type="button">I want to do it</button>
+      </div>
+
+    </section>
+
+    <section data-step="2">
+      <h1>Context</h1>
+      <label class="field"><span>What were you doing before?</span><textarea id="before" rows="2"></textarea></label>
+      <label class="field"><span>What was the trigger?</span><textarea id="trigger" rows="2"></textarea></label>
+      <div class="field" id="whenField">
+        <span id="whenLabel">When did it happen?</span>
+        <button class="picker-field" id="whenBtn" type="button" aria-labelledby="whenLabel whenText" aria-expanded="false" aria-controls="picker">
+          <span id="whenText"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        </button>
+        <div class="picker" id="picker" role="dialog" aria-label="Pick date and time" hidden>
+          <div class="cal">
+            <div class="cal-head">
+              <button class="nav" id="prevMonth" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <b id="monthLabel"></b>
+              <button class="nav" id="nextMonth" type="button" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+          <div class="time">
+            <div class="time-label">Hour</div>
+            <div class="chips hours" id="hours"></div>
+            <div class="time-label">Minutes</div>
+            <div class="chips mins" id="mins"></div>
+            <div class="chips ampm" id="ampm"></div>
+          </div>
+          <button class="btn picker-done" id="pickerDone" type="button">Done</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="logBtn" type="button">Log craving</button>
+        <button class="btn" id="cont2" type="button">Continue</button>
+      </div>
+    </section>
+
+    <section data-step="3">
+      <h1>Try something first</h1>
+      <p class="sub">Pick one or more. Do them in the order you pick.</p>
+      <div class="cards activities" id="activities" role="group" aria-label="Activities"></div>
+      <div class="actions"><button class="btn" id="cont3" type="button">Continue</button></div>
+    </section>
+
+    <section data-step="4">
+      <h1>Do them, then check them off</h1>
+      <ul class="checklist" id="checklist"></ul>
+      <div class="actions"><button class="btn" id="cont4" type="button">Continue</button></div>
+    </section>
+
+    <section data-step="5">
+      <h1>Do you still want to do it?</h1>
+      <div class="actions two">
+        <button class="btn" id="yes" type="button">Yes</button>
+        <button class="btn" id="no" type="button">No</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="end" id="end" hidden><p id="endMsg"></p></div>
+
+  <script>
+    // ---------- Tunables ----------
+    const DRAFT_KEY = "craving-log:draft:v1";
+    const PENDING_KEY = "craving-log:pending:v1"; // finished entries not in Notion yet
+    const API = "/api/craving-log";
+    const THEME_KEY = "craving-log:theme";
+    const MIN_WHY = 20;
+    const END_DELAY_MS = 1000;
+
+    const CRAVINGS = [
+      { id: "junk-food", label: "Junk food", icon: "🍔", consequence: "It will destroy the rest of your day and/or your sleep." },
+      { id: "porn", label: "Porn", icon: "🔞", consequence: "Your self value and the perception of others will be significantly reduced." },
+      { id: "video-games", label: "Video games", icon: "🎮", consequence: "You will lose a ton of time and feel bad afterwards." },
+      { id: "social-media", label: "Social media", icon: "📱", consequence: "Your brain will be fried." },
+      { id: "youtube", label: "YouTube", icon: "📺", consequence: "Are you going to give your life to this app?" },
+    ];
+
+    const ACTIVITIES = [
+      { id: "brush-teeth", label: "Brush teeth", icon: "🪥" },
+      { id: "do-nothing", label: "Do nothing (few min)", icon: "🧘" },
+      { id: "walk", label: "Go for a walk", icon: "🚶" },
+      { id: "water", label: "Drink water", icon: "💧" },
+      { id: "cold-water", label: "Cold water hands", icon: "🧊" },
+      { id: "exercise", label: "Squats / push-ups", icon: "💪" },
+    ];
+
+    // "No" (resisted).
+    const ENCOURAGEMENT = [
+      "You chose yourself today. 🌿",
+      "The wave passed. You're still here. 🌊",
+      "That took strength. Be proud of it. 💪",
+      "One small win. It counts. ✨",
+      "You kept a promise to yourself. 🤍",
+      "Calm mind, clear choice. Well done. 🌱",
+    ];
+
+    // "Yes" (did-it-anyway) and "I already did it".
+    const HOPE = [
+      "Next time will be better. 🌅",
+      "One moment doesn't define you. 🤍",
+      "You noticed it and logged it. That matters. 📝",
+      "Be kind to yourself. Tomorrow is new. 🌱",
+      "Every log teaches you something. 🧭",
+      "Progress isn't a straight line. Keep going. 🌿",
+    ];
+
+    // ---------- State ----------
+    const fresh = () => ({
+      step: 1, why: "", craving: null, mode: null, // mode: "already" | "want"
+      before: "", trigger: "", when: "", activities: [], checked: [],
+    });
+
+    function load() {
+      try { return { ...fresh(), ...JSON.parse(localStorage.getItem(DRAFT_KEY)) }; }
+      catch { return fresh(); }
+    }
+
+    let state = load();
+    const save = () => localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- Theme ----------
+    const THEMES = ["system", "light", "dark"];
+    const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+    let theme = localStorage.getItem(THEME_KEY) || "system";
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (theme === "system") delete root.dataset.theme;
+      else root.dataset.theme = theme;
+      const dark = theme === "dark" || (theme === "system" && darkQuery.matches);
+      $("themeColor").content = dark ? "#0d0d0d" : "#ffffff";
+      document.querySelectorAll("#theme [data-icon]").forEach((s) => { s.style.display = s.dataset.icon === theme ? "" : "none"; });
+      $("theme").setAttribute("aria-label", `Theme: ${theme}`);
+      $("theme").title = `Theme: ${theme}`;
+    }
+
+    $("theme").addEventListener("click", () => {
+      theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+      if (theme === "system") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, theme);
+      applyTheme();
+    });
+    darkQuery.addEventListener("change", applyTheme);
+
+    // ---------- Time ----------
+    const pad = (n) => String(n).padStart(2, "0");
+    const localInputValue = (d) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+    // ---------- Date/time picker ----------
+    // state.when is a device-local "YYYY-MM-DDTHH:MM" string, minutes on a MINUTE_STEP grid.
+    const MINUTE_STEP = 15;
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const WEEK_START = 1; // Monday
+
+    // Nearest slot that isn't in the future, i.e. now rounded down to the step.
+    function latestSlot() {
+      const d = new Date();
+      d.setMinutes(Math.floor(d.getMinutes() / MINUTE_STEP) * MINUTE_STEP, 0, 0);
+      return localInputValue(d);
+    }
+
+    function snap(value) {
+      const d = new Date(value);
+      d.setMinutes(Math.floor(d.getMinutes() / MINUTE_STEP) * MINUTE_STEP, 0, 0);
+      return d.getTime() > Date.now() ? latestSlot() : localInputValue(d);
+    }
+
+    const toDate = (p) => new Date(p.y, p.mo, p.d, p.h, p.mi);
+    const future = (p) => toDate(p).getTime() > Date.now();
+    function parts(value) {
+      const d = new Date(value);
+      return { y: d.getFullYear(), mo: d.getMonth(), d: d.getDate(), h: d.getHours(), mi: d.getMinutes() };
+    }
+
+    function whenLabel(value) {
+      const p = parts(value);
+      const d = toDate(p);
+      return `${WEEKDAYS[d.getDay()]}, ${p.d} ${MONTHS[p.mo].slice(0, 3)} ${p.y} · ${p.h % 12 || 12}:${pad(p.mi)} ${p.h < 12 ? "AM" : "PM"}`;
+    }
+
+    // Any change that would land in the future falls back to the latest allowed slot.
+    function setWhen(change) {
+      const p = { ...parts(state.when), ...change };
+      state.when = future(p) ? latestSlot() : localInputValue(toDate(p));
+      save();
+      sync();
+    }
+
+    let view = null; // { y, mo } month shown in the calendar
+
+    function chip(label, pressed, disabled, onClick) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(pressed));
+      b.disabled = disabled;
+      b.addEventListener("click", onClick);
+      return b;
+    }
+
+    function renderPicker() {
+      const p = parts(state.when);
+      const now = new Date();
+      $("monthLabel").textContent = `${MONTHS[view.mo]} ${view.y}`;
+      $("nextMonth").disabled = view.y > now.getFullYear() || (view.y === now.getFullYear() && view.mo >= now.getMonth());
+
+      const cells = [];
+      for (let i = 0; i < 7; i++) {
+        const el = document.createElement("span");
+        el.className = "dow";
+        el.textContent = WEEKDAYS[(WEEK_START + i) % 7].slice(0, 2);
+        cells.push(el);
+      }
+      const lead = (new Date(view.y, view.mo, 1).getDay() - WEEK_START + 7) % 7;
+      for (let i = 0; i < lead; i++) cells.push(document.createElement("span"));
+      const days = new Date(view.y, view.mo + 1, 0).getDate();
+      for (let d = 1; d <= days; d++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "day";
+        b.textContent = d;
+        const isToday = view.y === now.getFullYear() && view.mo === now.getMonth() && d === now.getDate();
+        b.classList.toggle("today", isToday);
+        b.setAttribute("aria-pressed", String(view.y === p.y && view.mo === p.mo && d === p.d));
+        b.disabled = new Date(view.y, view.mo, d) > now;
+        b.addEventListener("click", () => setWhen({ y: view.y, mo: view.mo, d }));
+        cells.push(b);
+      }
+      $("calGrid").replaceChildren(...cells);
+
+      const pm = p.h >= 12;
+      $("hours").replaceChildren(...[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h12) => {
+        const h = (h12 % 12) + (pm ? 12 : 0);
+        return chip(String(h12), p.h === h, future({ ...p, h, mi: 0 }), () => setWhen({ h }));
+      }));
+      $("mins").replaceChildren(...[0, 15, 30, 45].map((mi) =>
+        chip(pad(mi), p.mi === mi, future({ ...p, mi }), () => setWhen({ mi }))));
+      $("ampm").replaceChildren(
+        chip("AM", !pm, false, () => setWhen({ h: p.h % 12 })),
+        chip("PM", pm, future({ ...p, h: 12, mi: 0 }), () => setWhen({ h: (p.h % 12) + 12 })),
+      );
+    }
+
+    function openPicker(open) {
+      if (open) {
+        const p = parts(state.when);
+        view = { y: p.y, mo: p.mo };
+      }
+      $("picker").hidden = !open;
+      sync();
+      if (open) $("picker").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+
+    function shiftMonth(delta) {
+      const d = new Date(view.y, view.mo + delta, 1);
+      view = { y: d.getFullYear(), mo: d.getMonth() };
+      renderPicker();
+    }
+
+    // ---------- Validation ----------
+    const whyLen = () => state.why.trim().length;
+    const isFuture = () => state.when && new Date(state.when).getTime() > Date.now();
+
+    function step1Missing() {
+      const m = [];
+      if (whyLen() < MIN_WHY) m.push(`Write at least ${MIN_WHY} characters`);
+      if (!state.craving) m.push("Pick a craving");
+      return m;
+    }
+
+    function step2Missing() {
+      const m = [];
+      if (!state.before.trim() || !state.trigger.trim()) m.push("");
+      if (state.mode === "already") {
+        if (!state.when) m.push("Pick when it happened");
+        else if (isFuture()) m.push("The time can't be in the future");
+      }
+      return m;
+    }
+
+    // ---------- Rendering ----------
+    function renderCards() {
+      $("cravings").replaceChildren(...CRAVINGS.map((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "card";
+        b.setAttribute("role", "radio");
+        b.dataset.id = c.id;
+        b.innerHTML = `<span class="emoji">${c.icon}</span><span>${c.label}</span>`;
+        b.addEventListener("click", () => { state.craving = c.id; save(); sync(); });
+        return b;
+      }));
+      $("activities").replaceChildren(...ACTIVITIES.map((a) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "card";
+        b.setAttribute("role", "checkbox");
+        b.dataset.id = a.id;
+        b.innerHTML = `<span class="order" hidden></span><span class="emoji">${a.icon}</span><span>${a.label}</span>`;
+        b.addEventListener("click", () => {
+          if (state.activities.includes(a.id)) {
+            state.activities = state.activities.filter((x) => x !== a.id);
+            state.checked = state.checked.filter((x) => x !== a.id);
+          } else {
+            state.activities.push(a.id);
+          }
+          save();
+          sync();
+        });
+        return b;
+      }));
+    }
+
+    function renderChecklist() {
+      $("checklist").replaceChildren(...state.activities.map((id) => {
+        const a = ACTIVITIES.find((x) => x.id === id);
+        const li = document.createElement("li");
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "check";
+        b.setAttribute("role", "checkbox");
+        b.setAttribute("aria-checked", String(state.checked.includes(id)));
+        b.innerHTML = `<span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="name">${a.icon} ${a.label}</span>`;
+        b.addEventListener("click", () => {
+          state.checked = state.checked.includes(id) ? state.checked.filter((x) => x !== id) : [...state.checked, id];
+          save();
+          sync();
+        });
+        li.append(b);
+        return li;
+      }));
+    }
+
+    function hasDraft() {
+      return Boolean(state.why.trim() || state.craving || state.before.trim() || state.trigger.trim() || state.activities.length);
+    }
+
+    let confirmTimer;
+    function resetStartOver() {
+      clearTimeout(confirmTimer);
+      $("startOver").textContent = "Start over";
+      $("startOver").classList.remove("confirm");
+    }
+
+    function sync() {
+      const s = state.step;
+      document.querySelectorAll("section[data-step]").forEach((el) => { el.hidden = Number(el.dataset.step) !== s; });
+      $("back").style.visibility = s === 1 ? "hidden" : "visible";
+      $("stepLabel").textContent = s === 1 ? "" : `${s} / ${state.mode === "already" ? 2 : 5}`;
+
+      // Inputs mirror state (only write when different, so the caret doesn't jump).
+      for (const id of ["why", "before", "trigger"]) if ($(id).value !== state[id]) $(id).value = state[id];
+
+      // Step 1
+      const n = whyLen();
+      $("whyCount").textContent = `${n} / ${MIN_WHY}`;
+      $("whyCount").classList.toggle("ok", n >= MIN_WHY);
+      document.querySelectorAll("#cravings .card").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.id === state.craving)));
+      const craving = CRAVINGS.find((c) => c.id === state.craving);
+      $("consequence").hidden = !craving;
+      $("consequence").textContent = craving ? craving.consequence : "";
+      const m1 = step1Missing();
+      $("already").disabled = $("want").disabled = m1.length > 0;
+      $("startOver").hidden = s !== 1 || !hasDraft();
+
+      // Step 2
+      const already = state.mode === "already";
+      $("whenField").hidden = !already;
+      $("logBtn").hidden = !already;
+      $("cont2").hidden = already;
+      const m2 = step2Missing();
+      $("logBtn").disabled = $("cont2").disabled = m2.length > 0;
+      $("whenText").textContent = state.when ? whenLabel(state.when) : "Pick a date and time";
+      $("whenBtn").setAttribute("aria-expanded", String(!$("picker").hidden));
+      if (!$("picker").hidden) renderPicker();
+
+      // Step 3
+      document.querySelectorAll("#activities .card").forEach((b) => {
+        const i = state.activities.indexOf(b.dataset.id);
+        b.setAttribute("aria-checked", String(i >= 0));
+        const o = b.querySelector(".order");
+        o.hidden = i < 0;
+        o.textContent = i + 1;
+      });
+      $("cont3").disabled = state.activities.length === 0;
+
+      // Step 4
+      if (s === 4) renderChecklist();
+      $("cont4").hidden = !state.activities.every((id) => state.checked.includes(id));
+    }
+
+    // Put the caret in the screen's first empty text field (or its first one), at the end.
+    function focusField() {
+      const ids = { 1: ["why"], 2: ["before", "trigger"] }[state.step];
+      if (!ids) return;
+      const el = $(ids.find((id) => !state[id].trim()) || ids[0]);
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+
+    function go(step) {
+      state.step = step;
+      $("picker").hidden = true;
+      save();
+      sync();
+      window.scrollTo(0, 0);
+      focusField();
+    }
+
+    // ---------- Saving ----------
+    // Finished entries wait in a queue on the phone until Notion has them (offline, Notion down, logged out...).
+    // The row itself (Log, Tags, page body) is built by the server.
+    const readPending = () => {
+      try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || []; }
+      catch { return []; }
+    };
+    const writePending = (list) => {
+      if (list.length) localStorage.setItem(PENDING_KEY, JSON.stringify(list));
+      else localStorage.removeItem(PENDING_KEY);
+      showPending();
+    };
+
+    function showPending() {
+      const n = readPending().length;
+      $("pending").hidden = n === 0;
+      $("pending").textContent = `${n} pending`;
+    }
+
+    function entryFor(outcome, stillWanted) {
+      const entry = {
+        id: crypto.randomUUID(),
+        craving: state.craving,
+        mode: state.mode,
+        why: state.why.trim(),
+        before: state.before.trim(),
+        trigger: state.trigger.trim(),
+        when: (state.mode === "already" ? new Date(state.when) : new Date()).toISOString(),
+        outcome,
+      };
+      if (state.mode === "want") Object.assign(entry, { activities: [...state.activities], stillWanted });
+      return entry;
+    }
+
+    let flushing = false;
+    async function flush() {
+      if (flushing) return;
+      flushing = true;
+      try {
+        for (const entry of readPending()) {
+          let res;
+          try {
+            res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(entry) });
+          } catch {
+            break; // offline: try again later
+          }
+          if (!res.ok) {
+            // Kept, never dropped: a 400 means a bug to fix, everything else is temporary.
+            console.warn("[craving-log] not saved yet", res.status, await res.text().catch(() => ""));
+            break;
+          }
+          writePending(readPending().filter((e) => e.id !== entry.id));
+        }
+      } finally {
+        flushing = false;
+        showPending();
+      }
+    }
+
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    let endTimer;
+
+    function finish(outcome, stillWanted) {
+      writePending([...readPending(), entryFor(outcome, stillWanted)]);
+      localStorage.removeItem(DRAFT_KEY);
+      flush();
+
+      $("endMsg").textContent = pick(outcome === "resisted" ? ENCOURAGEMENT : HOPE);
+      $("end").hidden = false;
+      endTimer = setTimeout(restart, END_DELAY_MS);
+    }
+
+    function restart() {
+      clearTimeout(endTimer);
+      $("end").hidden = true;
+      state = fresh();
+      resetStartOver();
+      go(1);
+    }
+
+    // ---------- Wiring ----------
+    for (const id of ["why", "before", "trigger"]) {
+      $(id).addEventListener("input", () => { state[id] = $(id).value; save(); sync(); });
+    }
+
+    $("already").addEventListener("click", () => {
+      state.mode = "already";
+      // Default to now; old drafts get snapped onto the 15-minute grid.
+      if (!state.when) state.when = latestSlot();
+      else state.when = snap(state.when);
+      go(2);
+    });
+    $("want").addEventListener("click", () => { state.mode = "want"; go(2); });
+    $("cont2").addEventListener("click", () => go(3));
+    $("whenBtn").addEventListener("click", () => openPicker($("picker").hidden));
+    $("pickerDone").addEventListener("click", () => openPicker(false));
+    $("prevMonth").addEventListener("click", () => shiftMonth(-1));
+    $("nextMonth").addEventListener("click", () => shiftMonth(1));
+    // Tapping outside the field and its picker closes it.
+    document.addEventListener("pointerdown", (e) => {
+      if (!$("picker").hidden && !$("whenField").contains(e.target)) openPicker(false);
+    });
+    $("logBtn").addEventListener("click", () => { if (!step2Missing().length) finish("already-did-it"); else sync(); });
+    $("cont3").addEventListener("click", () => go(4));
+    $("cont4").addEventListener("click", () => go(5));
+    $("yes").addEventListener("click", () => finish("did-it-anyway", true));
+    $("no").addEventListener("click", () => finish("resisted", false));
+    $("back").addEventListener("click", () => { if (state.step > 1) go(state.step - 1); });
+    $("end").addEventListener("click", restart);
+    $("pending").addEventListener("click", flush);
+    addEventListener("online", flush);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") flush(); });
+
+    $("startOver").addEventListener("click", () => {
+      const b = $("startOver");
+      if (!b.classList.contains("confirm")) {
+        b.classList.add("confirm");
+        b.textContent = "Tap again to discard";
+        confirmTimer = setTimeout(resetStartOver, 3000);
+        return;
+      }
+      resetStartOver();
+      state = fresh();
+      localStorage.removeItem(DRAFT_KEY);
+      go(1);
+    });
+
+    // The "now" ceiling moves while the page is open.
+    setInterval(() => { if (state.step === 2) sync(); }, 30000);
+
+    applyTheme();
+    renderCards();
+    sync();
+    focusField();
+    showPending();
+    flush();
+  </script>
+</body>
+</html>

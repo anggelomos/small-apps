@@ -40,6 +40,17 @@ MORNING_VISUALIZATION_READ_WRITE_TOKEN=$(grep ^MORNING_VISUALIZATION_READ_WRITE_
 shred -u /tmp/sa.env
 ```
 
+### Craving Log
+
+Each finished flow becomes one row in 📋 LogsDB in Notion (`Type` = `craving-log`, the craving and outcome as `Tags`, the answers as the page body). `api/craving-log.js` builds the row and writes it with `NOTION_TOKEN` (Vercel, Production, sensitive): an internal integration token with access to LogsDB only. If a write fails (offline, Notion down, token missing), the entry stays on the phone, a "1 pending" pill shows, and it's retried the next time the app opens or comes back online.
+
+To set the token: create an internal integration at notion.so/profile/integrations (capabilities: read, update and insert content), connect it to LogsDB (••• → Connections), then:
+
+```sh
+npx vercel env add NOTION_TOKEN production --sensitive
+npx vercel redeploy ang-small-apps.vercel.app --target production
+```
+
 ### Log out everywhere
 
 Rotating the signing secret invalidates every session cookie at once:

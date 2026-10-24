@@ -57,7 +57,7 @@ test("middleware: denies when SESSION_SECRET is missing", () => {
 
 test("middleware matcher covers /private, /api/me and private app APIs only", async () => {
   const { config } = await import("../middleware.js");
-  assert.deepEqual(config.matcher, ["/private", "/private/:path*", "/api/me", "/api/morning-visualization/:path*"]);
+  assert.deepEqual(config.matcher, ["/private", "/private/:path*", "/api/me", "/api/morning-visualization/:path*", "/api/craving-log"]);
 });
 
 test("/api/me checks the session on its own too", async () => {
