@@ -7,7 +7,11 @@ const PRIVATE_APPS = [
   { name: "Morning visualization", desc: "Listen to a day in your life in 2030.", href: "/private/morning-visualization/",
     icon: `<span class="icon plain"><span class="emoji">🌅</span></span>` },
   { name: "Craving Log", desc: "Pause before a craving, or log one you already did.", href: "/private/craving-log/",
-    icon: `<span class="icon plain"><span class="emoji">🫧</span></span>` },
+    icon: `<span class="icon plain"><svg viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="16" fill="#fff" stroke="#15181d" stroke-width="2.4"></circle>
+      <rect x="17.4" y="16" width="4.8" height="16" rx="2.4" fill="#7c5cf0"></rect>
+      <rect x="25.8" y="16" width="4.8" height="16" rx="2.4" fill="#7c5cf0"></rect>
+    </svg></span>` },
 ];
 
 const CSS = `
