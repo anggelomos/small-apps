@@ -171,6 +171,11 @@
       background: #f8fbff;
       box-shadow: 0 22px 60px rgba(23, 105, 224, 0.12);
     }
+    .app-card.chart-card:hover, .app-card.chart-card:focus-visible {
+      border-color: rgba(36, 69, 200, 0.45);
+      background: #f8faff;
+      box-shadow: 0 22px 60px rgba(36, 69, 200, 0.12);
+    }
     .app-card.dark-card:hover, .app-card.dark-card:focus-visible {
       border-color: rgba(21, 24, 29, 0.35);
       background: #fafafa;
@@ -298,6 +303,25 @@
           <span>
             <strong>QR Maker</strong>
             <span class="desc">Generate rounded white PNG QR codes from URLs.</span>
+          </span>
+        </a>
+
+        <a class="app-card chart-card" href="/brush-timer/" data-search="brush timer tooth teeth brushing">
+          <span class="icon plain" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <defs>
+                <pattern id="brush-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="1.8" height="5" fill="#2445c8"></rect></pattern>
+                <clipPath id="brush-half"><rect x="32" width="32" height="64"></rect></clipPath>
+              </defs>
+              <path d="M18 14Q25 11 32 15Q39 11 46 14Q52 16 51 24Q53 32 50 40Q51 49 44 51Q38 53 32 50Q26 53 20 51Q13 49 14 40Q11 32 13 24Q12 16 18 14Z" fill="#fff"></path>
+              <path d="M18 14Q25 11 32 15Q39 11 46 14Q52 16 51 24Q53 32 50 40Q51 49 44 51Q38 53 32 50Q26 53 20 51Q13 49 14 40Q11 32 13 24Q12 16 18 14Z" fill="url(#brush-hatch)" clip-path="url(#brush-half)"></path>
+              <path d="M22 30Q32 36 42 30M32 33L29 21M32 33L35 45" fill="none" stroke="#b4c2d6" stroke-width="2" stroke-linecap="round"></path>
+              <path d="M18 14Q25 11 32 15Q39 11 46 14Q52 16 51 24Q53 32 50 40Q51 49 44 51Q38 53 32 50Q26 53 20 51Q13 49 14 40Q11 32 13 24Q12 16 18 14Z" fill="none" stroke="#1c2b45" stroke-width="2.4" stroke-linejoin="round"></path>
+            </svg>
+          </span>
+          <span>
+            <strong>Brush Timer</strong>
+            <span class="desc">Guided brushing timer, zone by zone.</span>
           </span>
         </a>
       </div>

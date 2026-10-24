@@ -1,7 +1,13 @@
-const CACHE_VERSION = "small-apps-v11";
+const CACHE_VERSION = "small-apps-v12";
 const APP_SHELL = [
   "/",
   "/index.html",
+  "/brush-timer/",
+  "/brush-timer/index.html",
+  "/brush-timer/barlow-semi-condensed-400.woff2",
+  "/brush-timer/barlow-semi-condensed-500.woff2",
+  "/brush-timer/barlow-semi-condensed-600.woff2",
+  "/brush-timer/barlow-semi-condensed-700.woff2",
   "/meal-prep-cook/",
   "/meal-prep-cook/index.html",
   "/meal-prep/",
