@@ -4,7 +4,8 @@ Nothing in Notion was changed or deleted by the move, and the phone keeps unsent
 so rolling back only means putting the Notion writer back and copying over what Postgres received in between.
 
 1. **Put the Notion writer back in production.** Either promote the last Notion deployment
-   (`npx vercel ls small-apps --prod`, then `npx vercel promote <url>`; the cutover deployment's predecessor), or
+   (`npx vercel ls small-apps --prod`, then `npx vercel promote <url>`; the cutover deployment's predecessor, which
+   was `small-apps-7hyord08l-angelo-mosqueras-projects-9f6e0f6c.vercel.app` when the preview was verified), or
    `git revert` the storage commit(s) on `main` and push. `NOTION_TOKEN` stays set in Production; don't remove it
    until the Postgres version has run without issues for a while.
 2. **Copy phone entries saved to Postgres since the cutover back to LogsDB** (on lomos-local):

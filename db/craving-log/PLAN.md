@@ -67,4 +67,13 @@ in the meantime. Nothing in Notion is changed or deleted.
 - Access service token: done by the user ("small-apps craving log Supabase API", own policy, expires 2027-10-24),
   in `credentials/small-apps-access.env` (0600).
 - Schema, writer role (`scripts/new-api-role.sh craving_log writer` in homelab-stack), migrations, import: done.
-- Production cutover (which stops Notion writes): waits for the user's go-ahead.
+- Preview verified end to end (deployed function → Access → Kong → PostgREST → row, retry = duplicate, phone queue
+  flush in a browser). Preview env vars are scoped to `feat/craving-log`, and previews have their own `SESSION_SECRET`.
+- Production cutover (which stops Notion writes): waits for the user's go-ahead. Steps:
+  1. Add the five `CRAVING_LOG_*` vars to Production (same loader as Preview, `--environment production`, no branch).
+  2. Merge `feat/craving-log` into `main` and push. `npm test` first. Vercel deploys, then `npx vercel ls small-apps --prod` and
+     `node scripts/check-live.mjs`.
+  3. Re-run `scripts/craving-log-import.mjs` to pick up LogsDB entries written before the cutover, then reconcile.
+  4. Log one entry from the phone (the production `SESSION_SECRET` is sensitive and can't be read back) and check that
+     it shows up as `source = app` in Studio and the pending pill stays hidden.
+  5. Leave `NOTION_TOKEN` in place until the rollback window is over.
