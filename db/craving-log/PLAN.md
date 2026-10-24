@@ -69,7 +69,8 @@ in the meantime. Nothing in Notion is changed or deleted.
 - Schema, writer role (`scripts/new-api-role.sh craving_log writer` in homelab-stack), migrations, import: done.
 - Preview verified end to end (deployed function → Access → Kong → PostgREST → row, retry = duplicate, phone queue
   flush in a browser). Preview env vars are scoped to `feat/craving-log`, and previews have their own `SESSION_SECRET`.
-- Production cutover (which stops Notion writes): waits for the user's go-ahead. Steps:
+- Production cutover done 2026-10-24T20:43:25Z with the user's approval. The first real phone entry landed as
+  `source = app`, and LogsDB got no new craving-log page. Steps followed:
   1. Add the five `CRAVING_LOG_*` vars to Production (same loader as Preview, `--environment production`, no branch).
   2. Merge `feat/craving-log` into `main` and push. `npm test` first. Vercel deploys, then `npx vercel ls small-apps --prod` and
      `node scripts/check-live.mjs`.

@@ -1,5 +1,9 @@
 # Craving Log: rolling back to Notion
 
+Cutover: 2026-10-24T20:43:25Z (`main` at eec213a, production `small-apps-geicomdc3`). The last Notion-writing
+production deployment is `small-apps-7hyord08l-angelo-mosqueras-projects-9f6e0f6c.vercel.app`. LogsDB had 2
+craving-log pages (both `[TEST]`) at cutover, both imported.
+
 Nothing in Notion was changed or deleted by the move, and the phone keeps unsent entries until a save succeeds,
 so rolling back only means putting the Notion writer back and copying over what Postgres received in between.
 
