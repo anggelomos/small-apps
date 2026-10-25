@@ -122,6 +122,8 @@ test("page: noindex, posts to the API with a kept id, no prototype leftovers, an
   assert.match(html, /crypto\.randomUUID\(\)/);
   assert.match(html, /spellcheck="true" autocorrect="on" autocomplete="off" autocapitalize="sentences"/);
   assert.match(html, /const MAX_CHARS = 50000;/);
+  assert.match(html, /const MIN_CHARS = 800; /); // default target; a long-press overrides it per device
+  assert.match(html, /const MIN_RANGE = \[100, 10000\];/);
   assert.doesNotMatch(html, /MORNING_PAGES_|supabase|lomos|-proto|tune|SAMPLE|fakeSend|<h1/i);
   const session = readFileSync("private/session.js", "utf8");
   const apps = [...session.matchAll(/name: "([^"]+)", desc: "([^"]+)", href: "([^"]+)"/g)];
