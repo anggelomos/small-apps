@@ -1,0 +1,195 @@
+{
+  "id": "e2755b17-16b3-47d5-88ab-61a7559b7cdf",
+  "prevId": "d7636f7c-8c1a-4c36-ae2d-bea9b6c151fe",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "craving_log.entries": {
+      "name": "entries",
+      "schema": "craving_log",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "source": {
+          "name": "source",
+          "type": "source",
+          "typeSchema": "craving_log",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'app'"
+        },
+        "notion_page_id": {
+          "name": "notion_page_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_test": {
+          "name": "is_test",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "craving": {
+          "name": "craving",
+          "type": "craving",
+          "typeSchema": "craving_log",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mode": {
+          "name": "mode",
+          "type": "mode",
+          "typeSchema": "craving_log",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "outcome",
+          "typeSchema": "craving_log",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "why": {
+          "name": "why",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before": {
+          "name": "before",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trigger": {
+          "name": "trigger",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activities": {
+          "name": "activities",
+          "type": "activity[]",
+          "typeSchema": "craving_log",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "still_wanted": {
+          "name": "still_wanted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "happened_at": {
+          "name": "happened_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "entries_notion_page_id_unique": {
+          "name": "entries_notion_page_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "notion_page_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "entries_mode_consistent": {
+          "name": "entries_mode_consistent",
+          "value": "CASE \"craving_log\".\"entries\".\"mode\"\n    WHEN 'already' THEN \"craving_log\".\"entries\".\"outcome\" = 'already-did-it' AND \"craving_log\".\"entries\".\"still_wanted\" IS NULL AND cardinality(\"craving_log\".\"entries\".\"activities\") = 0\n    ELSE \"craving_log\".\"entries\".\"outcome\" <> 'already-did-it' AND \"craving_log\".\"entries\".\"still_wanted\" IS NOT NULL AND cardinality(\"craving_log\".\"entries\".\"activities\") > 0\n      AND \"craving_log\".\"entries\".\"still_wanted\" = (\"craving_log\".\"entries\".\"outcome\" = 'did-it-anyway') END"
+        },
+        "entries_notion_page": {
+          "name": "entries_notion_page",
+          "value": "(\"craving_log\".\"entries\".\"source\" = 'notion') = (\"craving_log\".\"entries\".\"notion_page_id\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "craving_log.activity": {
+      "name": "activity",
+      "schema": "craving_log",
+      "values": [
+        "brush-teeth",
+        "do-nothing",
+        "walk",
+        "water",
+        "cold-water",
+        "exercise"
+      ]
+    },
+    "craving_log.craving": {
+      "name": "craving",
+      "schema": "craving_log",
+      "values": [
+        "junk-food",
+        "porn",
+        "video-games",
+        "social-media",
+        "youtube"
+      ]
+    },
+    "craving_log.mode": {
+      "name": "mode",
+      "schema": "craving_log",
+      "values": [
+        "already",
+        "want"
+      ]
+    },
+    "craving_log.outcome": {
+      "name": "outcome",
+      "schema": "craving_log",
+      "values": [
+        "already-did-it",
+        "resisted",
+        "did-it-anyway"
+      ]
+    },
+    "craving_log.source": {
+      "name": "source",
+      "schema": "craving_log",
+      "values": [
+        "app",
+        "notion",
+        "rainwall"
+      ]
+    }
+  },
+  "schemas": {
+    "craving_log": "craving_log"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

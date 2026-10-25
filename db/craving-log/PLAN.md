@@ -78,3 +78,21 @@ in the meantime. Nothing in Notion is changed or deleted.
   4. Log one entry from the phone (the production `SESSION_SECRET` is sensitive and can't be read back) and check that
      it shows up as `source = app` in Studio and the pending pill stays hidden.
   5. Leave `NOTION_TOKEN` in place until the rollback window is over.
+
+## RainWall rows (migrations 0002–0004)
+The RainWall Chrome extension writes to the same table through PostgREST, with its own Access service token
+("rainwall Supabase API") and its own NOLOGIN role `craving_log_rainwall` (`scripts/new-api-role.sh craving_log rainwall`).
+- `source` gains `rainwall` (0002 is only the `ADD VALUE`; `runMigrations` commits each migration on its own, because
+  Postgres can't use a new enum value in the transaction that added it).
+- `craving` is now `text`: app/notion rows are still checked against the five Craving Log values, RainWall rows must
+  be a site slug (`youtube`, `x`, `news-ycombinator`; `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 63 chars).
+- `kind` (`craving` default / `productive`). Productive rows are one per RainWall productive session, written when it
+  ends: `why` = intention, `happened_at` = start, `duration_minutes` = total granted incl. extensions, `progress text[]`
+  = every "How did it go?" answer in order, `ended_at`, `end_reason` (`closed-tabs` / `ended-early` / `tabs-gone`).
+  Their mode/outcome/before/trigger are NULL, so those columns lost `NOT NULL`; the check still demands them on every
+  craving row except RainWall's quick log ("Log craving and close": `want`/`resisted`, `still_wanted = false`, no
+  context or activities).
+- RLS is on, with one INSERT policy per API role: `craving_log_writer` → `source = 'app' AND kind = 'craving'`,
+  `craving_log_rainwall` → `source = 'rainwall'`. The owner (these scripts) and service_role bypass it. Column grants:
+  0001 (unchanged) and 0004. Neither role can SELECT, UPDATE or DELETE.
+- The Craving Log function, phone app, import and rollback scripts are unchanged; existing rows keep every value.

@@ -28,3 +28,12 @@ so rolling back only means putting the Notion writer back and copying over what 
 Rolling *forward* again later: redeploy the Postgres version and re-run `scripts/craving-log-import.mjs`. It picks up
 LogsDB pages written in the meantime (the replayed pages from step 2 would come back as `source = notion` duplicates
 of their `source = app` rows; delete those Notion pages first, or skip the re-import for that window).
+
+## Removing RainWall's access (migrations 0002–0004)
+RainWall rows are `source = 'rainwall'` and never touch the phone's rows.
+1. Stop new rows: `REVOKE craving_log_rainwall FROM authenticator;` as supabase_admin, and revoke the
+   "rainwall Supabase API" service token in Cloudflare Access. The extension keeps unsent rows locally and retries.
+2. Optionally remove the rows as the owner: `DELETE FROM craving_log.entries WHERE source = 'rainwall';`.
+3. Only after step 2 could `craving` go back to the old enum (a new migration: drop `entries_craving_value`,
+   recreate the type, `ALTER COLUMN craving TYPE craving_log.craving USING craving::craving_log.craving`). The
+   `rainwall` source value, `kind` and the productive columns are harmless to leave in place.

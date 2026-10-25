@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { dbRow, notionPage, validateEntry } from "../api/_lib/craving-log.js";
-import { runMigrations } from "../db/craving-log/migrate.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { MIGRATIONS_DIR, runMigrations } from "../db/craving-log/migrate.js";
 import { entryFromNotionPage } from "../db/craving-log/notion.js";
 
 const ALREADY = {
@@ -18,10 +21,10 @@ const RESISTED = {
 };
 const entryOf = (body) => validateEntry(body, Infinity).entry;
 
-// The same SQL shape PostgREST runs for the function's JSON body, as craving_log_writer.
-async function insertAsWriter(pg, row) {
+// The same SQL shape PostgREST runs for the function's JSON body, as craving_log_writer (or another API role).
+async function insertAsWriter(pg, row, role = "craving_log_writer") {
   const cols = Object.keys(row).map((c) => `"${c}"`).join(", ");
-  await pg.query("SET ROLE craving_log_writer");
+  await pg.query(`SET ROLE ${role}`);
   try {
     await pg.query(
       `INSERT INTO craving_log.entries (${cols}) SELECT ${cols} FROM json_populate_recordset(null::craving_log.entries, $1::json)`,
@@ -32,14 +35,31 @@ async function insertAsWriter(pg, row) {
   }
 }
 
-async function freshDb() {
+const MIGRATION_COUNT = 5;
+
+// What the homelab helpers create: the owner role's schema and the NOLOGIN API roles.
+async function emptyDb() {
   const pg = new PGlite();
-  // What the homelab helpers create: the owner role's schema and the NOLOGIN API role.
-  await pg.exec("CREATE SCHEMA craving_log; CREATE ROLE craving_log_writer NOLOGIN;");
+  await pg.exec("CREATE SCHEMA craving_log; CREATE ROLE craving_log_writer NOLOGIN; CREATE ROLE craving_log_rainwall NOLOGIN;");
+  return pg;
+}
+
+async function freshDb() {
+  const pg = await emptyDb();
   const db = drizzle({ client: pg });
-  assert.equal(await runMigrations(db), 2);
+  assert.equal(await runMigrations(db), MIGRATION_COUNT);
   assert.equal(await runMigrations(db), 0);
   return pg;
+}
+
+// A copy of the migrations folder that stops after the first `count` migrations.
+function migrationsUpTo(count) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "craving-log-migrations-"));
+  fs.cpSync(MIGRATIONS_DIR, dir, { recursive: true });
+  const journalPath = path.join(dir, "meta", "_journal.json");
+  const journal = JSON.parse(fs.readFileSync(journalPath, "utf8"));
+  fs.writeFileSync(journalPath, JSON.stringify({ ...journal, entries: journal.entries.slice(0, count) }));
+  return dir;
 }
 
 const sqlState = async (promise) => {
@@ -112,4 +132,103 @@ test("import: a page that doesn't parse stops the import instead of being skippe
   const page = pageFromNotion(ALREADY.id, entryOf(RESISTED));
   page.children = page.children.filter((b) => !b.bulleted_list_item.rich_text[0].plain_text.startsWith("Activities"));
   assert.throws(() => entryFromNotionPage(page), /activities/);
+});
+
+// ---------- RainWall rows (migrations 0002-0004) ----------
+
+const HOUR = 60 * 60 * 1000;
+const RAINWALL_CRAVING = {
+  id: "0f6c2a1e-7b3d-4e5f-8a9b-1c2d3e4f5a6b", source: "rainwall", kind: "craving", craving: "youtube", mode: "want",
+  outcome: "did-it-anyway", why: "I want a break from this bug and some noise", before: "Debugging", trigger: "A failing test",
+  activities: ["water"], still_wanted: true, happened_at: "2026-10-25T12:00:00.000Z",
+};
+const RAINWALL_QUICK = {
+  id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", source: "rainwall", kind: "craving", craving: "x", mode: "want", outcome: "resisted",
+  why: "Just reflex scrolling, closing it right away", activities: [], still_wanted: false, happened_at: "2026-10-25T12:05:00.000Z",
+};
+const RAINWALL_PRODUCTIVE = {
+  id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", source: "rainwall", kind: "productive", craving: "news-ycombinator",
+  why: "Read the thread about Postgres enums for work", activities: [], happened_at: "2026-10-25T13:00:00.000Z",
+  duration_minutes: 45, progress: ["Read half of it", "Done, took notes"], ended_at: new Date(Date.parse("2026-10-25T13:00:00.000Z") + HOUR).toISOString(),
+  end_reason: "closed-tabs",
+};
+const asRainwall = (pg, row) => insertAsWriter(pg, row, "craving_log_rainwall");
+
+test("db: migrating an existing table keeps every Craving Log row as it was", async () => {
+  const pg = await emptyDb();
+  const db = drizzle({ client: pg });
+  assert.equal(await runMigrations(db, migrationsUpTo(2)), 2);
+  await insertAsWriter(pg, dbRow(entryOf(ALREADY)));
+  await insertAsWriter(pg, dbRow(entryOf(RESISTED)));
+  await pg.query(`INSERT INTO craving_log.entries (source, notion_page_id, is_test, craving, mode, outcome, why, before, trigger, activities, still_wanted, happened_at)
+    VALUES ('notion', 'page-1', true, 'porn', 'want', 'did-it-anyway', 'An imported Notion row with enough text', 'b', 't', '{walk}', true, now())`);
+  const snapshot = "SELECT id, source::text, is_test, craving::text, mode::text, outcome::text, why, before, trigger, activities::text, still_wanted, happened_at, created_at FROM craving_log.entries ORDER BY id";
+  const before = (await pg.query(snapshot)).rows;
+
+  assert.equal(await runMigrations(db), MIGRATION_COUNT - 2);
+  assert.deepEqual((await pg.query(snapshot)).rows, before);
+  const { rows } = await pg.query("SELECT DISTINCT kind::text, duration_minutes, progress, ended_at, end_reason FROM craving_log.entries");
+  assert.deepEqual(rows, [{ kind: "craving", duration_minutes: null, progress: null, ended_at: null, end_reason: null }]);
+});
+
+test("db: the Craving Log writer still only adds app cravings with today's five values", async () => {
+  const pg = await freshDb();
+  await insertAsWriter(pg, dbRow(entryOf(ALREADY)));
+  assert.equal(await sqlState(insertAsWriter(pg, dbRow(entryOf(ALREADY)))), "23505");
+  const id = () => crypto.randomUUID();
+  assert.equal(await sqlState(insertAsWriter(pg, { ...dbRow(entryOf(RESISTED)), id: id(), craving: "x" })), "23514");
+  for (const extra of [{ source: "rainwall" }, { kind: "productive" }, { duration_minutes: 5 }]) {
+    assert.equal(await sqlState(insertAsWriter(pg, { ...dbRow(entryOf(RESISTED)), id: id(), ...extra })), "42501", JSON.stringify(extra));
+  }
+});
+
+test("db: the RainWall role adds craving, quick-log and productive rows, insert-only", async () => {
+  const pg = await freshDb();
+  for (const row of [RAINWALL_CRAVING, RAINWALL_QUICK, RAINWALL_PRODUCTIVE]) await asRainwall(pg, row);
+  assert.equal(await sqlState(asRainwall(pg, RAINWALL_CRAVING)), "23505"); // a retry is a duplicate
+
+  const { rows } = await pg.query("SELECT id, kind::text, craving, before, progress, duration_minutes FROM craving_log.entries ORDER BY happened_at");
+  assert.deepEqual(rows.map((r) => [r.kind, r.craving, r.before, r.progress, r.duration_minutes]), [
+    ["craving", "youtube", "Debugging", null, null],
+    ["craving", "x", null, null, null],
+    ["productive", "news-ycombinator", null, ["Read half of it", "Done, took notes"], 45],
+  ]);
+
+  await pg.query("SET ROLE craving_log_rainwall");
+  for (const q of ["SELECT 1 FROM craving_log.entries", "UPDATE craving_log.entries SET why = 'x'", "DELETE FROM craving_log.entries"]) {
+    assert.equal(await sqlState(pg.query(q)), "42501", q);
+  }
+  await pg.query("RESET ROLE");
+  const id = () => crypto.randomUUID();
+  // RLS keeps it to its own source; notion_page_id and is_test aren't granted at all.
+  for (const extra of [{ source: "app", craving: "youtube" }, { is_test: true }, { source: "notion", notion_page_id: "p" }]) {
+    assert.equal(await sqlState(asRainwall(pg, { ...RAINWALL_CRAVING, id: id(), ...extra })), "42501", JSON.stringify(extra));
+  }
+});
+
+test("db: checks reject RainWall rows that aren't a slug or don't fit their kind", async () => {
+  const pg = await freshDb();
+  const id = () => crypto.randomUUID();
+  const bad = [
+    ...["YouTube", "youtube.com", "-x", "x-", "a--b", "", "a".repeat(64)].map((craving) => ({ ...RAINWALL_CRAVING, craving })),
+    { ...RAINWALL_QUICK, still_wanted: null },
+    { ...RAINWALL_QUICK, still_wanted: true },
+    { ...RAINWALL_QUICK, outcome: "did-it-anyway" },
+    { ...RAINWALL_QUICK, before: "Something" },
+    { ...RAINWALL_CRAVING, before: null },
+    { ...RAINWALL_CRAVING, duration_minutes: 30 },
+    { ...RAINWALL_CRAVING, progress: [] },
+    { ...RAINWALL_PRODUCTIVE, duration_minutes: 0 },
+    { ...RAINWALL_PRODUCTIVE, duration_minutes: null },
+    { ...RAINWALL_PRODUCTIVE, progress: null },
+    { ...RAINWALL_PRODUCTIVE, progress: ["ok", null] },
+    { ...RAINWALL_PRODUCTIVE, ended_at: null },
+    { ...RAINWALL_PRODUCTIVE, ended_at: "2026-10-25T12:00:00.000Z" },
+    { ...RAINWALL_PRODUCTIVE, end_reason: null },
+    { ...RAINWALL_PRODUCTIVE, mode: "want" },
+    { ...RAINWALL_PRODUCTIVE, activities: ["walk"] },
+  ];
+  for (const row of bad) assert.equal(await sqlState(asRainwall(pg, { ...row, id: id() })), "23514", JSON.stringify(row));
+  // A productive session with no "How did it go?" answer is still a valid row.
+  await asRainwall(pg, { ...RAINWALL_PRODUCTIVE, id: id(), progress: [], end_reason: "ended-early" });
 });
