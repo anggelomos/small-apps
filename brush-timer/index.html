@@ -104,15 +104,15 @@
     .app { width: min(100%, 30rem); margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
       padding: calc(.5rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
     header { display: flex; align-items: center; justify-content: space-between; height: 52px; border-bottom: 2px solid var(--ink); }
-    .back-btn { position: fixed; z-index: 10; top: calc(env(safe-area-inset-top) + .75rem); left: calc(env(safe-area-inset-left) + .5rem);
+    .back-btn { position: fixed; z-index: 10; top: calc(env(safe-area-inset-top) + .75rem); left: max(calc(env(safe-area-inset-left) + .5rem), calc(50% - 15rem + .5rem));
       width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); text-decoration: none; }
     /* 44px hit area, smaller visible square. */
     .back-btn::before { content: ""; position: absolute; inset: 7px; border-radius: 5px; border: 1.5px solid var(--ink); background: var(--surface); }
     .back-btn svg { position: relative; width: 17px; height: 17px; }
     .back-btn:focus-visible { outline: none; }
     .back-btn:focus-visible::before { box-shadow: 0 0 0 2px var(--pen); }
-    /* Clear the fixed back button while the column touches the left edge. */
-    @media (max-width: 36rem) { header h1 { margin-left: calc(44px + .25rem); } }
+    /* The button sits at the column's left edge (screen edge on phones), so the title always clears it. */
+    header h1 { margin-left: calc(44px + .25rem); }
     h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: .005em; }
     h1 small { font-weight: 500; color: var(--muted); font-size: .95rem; margin-left: .4rem; }
     .icon-btn { width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; color: var(--ink); border-radius: 6px; }
