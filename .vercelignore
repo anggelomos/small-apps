@@ -9,4 +9,5 @@ AGENTS.md
 Makefile
 db/
 drizzle.config.js
+drizzle.morning-pages.config.js
 .local/

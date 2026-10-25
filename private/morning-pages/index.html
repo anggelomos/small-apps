@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Morning Pages</title>
+  <!-- Morning Pages: write, then send to morning_pages.entries via /api/morning-pages. Layout and behavior from the approved prototype (v4-narrow-v2). -->
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    @font-face { font-family: "iA Writer Quattro"; src: url("fonts/ia-writer-quattro-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+    @font-face { font-family: "Inter"; src: url("fonts/inter-var.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+    :root {
+      color-scheme: light;
+      --font: "iA Writer Quattro", ui-sans-serif, sans-serif;
+      --ui-font: "Inter", ui-sans-serif, system-ui, sans-serif;
+      --col: 100000px;
+      --size: 19px;
+      --lh: 1.75;
+      --top: 40px;
+      --m-size: 17px;
+      --m-lh: 1.7;
+      --ink: #0a0a0a;
+      --muted: #9b9b9b;
+      --faint: #c6c6c6;
+      --green: #11a05a;
+      --line: #e7e7e7;
+      --soft: #f4f4f4;
+      --kb: 0px;
+      --side: 160px;
+      --bar-gap: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; background: #fff; }
+    body { color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+    ::selection { background: #e4e4e4; }
+
+    main {
+      max-width: calc(var(--col) + 2 * var(--side));
+      margin: 0 auto;
+      padding: var(--top) var(--side) 0;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: calc(100dvh - var(--top));
+      padding: 0 0 calc(40vh + var(--kb));
+      border: 0;
+      outline: 0;
+      resize: none;
+      overflow: hidden;
+      background: transparent;
+      color: var(--ink);
+      caret-color: var(--ink);
+      font-family: var(--font);
+      font-size: var(--size);
+      line-height: var(--lh);
+      letter-spacing: var(--track, 0);
+      font-feature-settings: var(--features, normal);
+    }
+    textarea::placeholder { color: var(--faint); opacity: 1; }
+
+    main { background: #fff; }
+
+    /* Counter and send button: bottom-right of the text column, lifted above the on-screen keyboard by --kb. */
+    .bar {
+      position: fixed;
+      right: var(--bar-right, var(--bar-gap));
+      bottom: var(--bar-gap);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      transform: translateY(calc(-1 * var(--kb)));
+      font-family: var(--ui-font);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .count {
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 0 4px;
+      color: var(--muted);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .01em;
+      cursor: default;
+      touch-action: manipulation;
+    }
+    .count.done { color: var(--green); font-weight: 600; }
+    .count.sent { color: var(--ink); }
+    .count.note { color: #6b6b6b; }
+    .count.error { color: #c8321f; }
+    .send {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: var(--ink);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .send:hover { background: #262626; }
+    .send:active { transform: scale(.96); }
+    .send:disabled { opacity: .45; cursor: default; }
+    .send.enter { animation: pop .2s ease; }
+    @keyframes pop { from { opacity: 0; transform: scale(.85); } }
+
+    /* Modals: centered card on desktop, bottom sheet on phones. */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(10, 10, 10, .18);
+      font-family: var(--ui-font);
+      animation: fade .15s ease;
+    }
+    @keyframes fade { from { opacity: 0; } }
+    .card {
+      width: min(360px, 100%);
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .14);
+    }
+    .card h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+    .card p { margin: 8px 0 0; color: #6b6b6b; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .card input {
+      width: 100%;
+      height: 48px;
+      margin-top: 16px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font: inherit;
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      outline: 0;
+    }
+    .card input:focus { border-color: #b8b8b8; box-shadow: 0 0 0 3px #f0f0f0; }
+    .card .hint { font-size: 13px; color: var(--muted); }
+    .card .hint.err { color: #c8321f; }
+    .actions { display: flex; gap: 10px; margin-top: 22px; }
+    .actions button {
+      flex: 1;
+      height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .actions button:hover { background: #fafafa; }
+    .actions .primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+    .actions .primary:hover { background: #262626; }
+    .actions button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .reset { display: block; margin: 12px 0 0; padding: 4px 0; border: 0; background: none; color: #6b6b6b; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+    @media (max-width: 640px) {
+      :root { --side: 20px; --top: calc(20px + env(safe-area-inset-top)); --size: var(--m-size); --lh: var(--m-lh); --bar-gap: 12px; }
+      .bar {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 14px var(--bar-right, 20px) calc(10px + env(safe-area-inset-bottom));
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff 40%);
+      }
+      .send { width: 48px; height: 48px; border-radius: 13px; }
+      .count { min-height: 32px; }
+      .bar { pointer-events: none; } /* the fade strip lets taps reach the text; only the counter and button catch them */
+      .bar > * { pointer-events: auto; }
+      html.kb-open .bar { padding-bottom: 6px; }
+      .scrim { place-items: end stretch; padding: 0 0 var(--kb); }
+      .card { width: 100%; border: 0; border-radius: 22px 22px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); animation: rise .2s ease; }
+      @keyframes rise { from { transform: translateY(24px); } }
+      .actions button { height: 52px; }
+    }
+
+    /* Swipe right to go back: the page follows the finger over a gray underlay. */
+    html { overscroll-behavior-x: none; } /* the browser's own overscroll back must not fire on top of this one */
+    html.swiping, html.swiping body { background: #ececec; }
+    html.swiping main { box-shadow: -10px 0 30px rgba(0, 0, 0, .10); }
+    .back-hint {
+      position: fixed;
+      left: 14px;
+      top: 50%;
+      width: 40px;
+      height: 40px;
+      margin-top: -20px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+      opacity: 0;
+      pointer-events: none;
+    }
+    main, .bar { position: relative; z-index: 1; }
+    .bar { position: fixed; }
+    .back-hint svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+  <main>
+    <textarea id="text" placeholder="Start writing…" aria-label="Morning pages" spellcheck="true" autocorrect="on" autocomplete="off" autocapitalize="sentences" autofocus></textarea>
+  </main>
+
+  <div class="back-hint" id="backHint" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+  </div>
+  <div class="bar" id="bar">
+    <button class="send" id="send" type="button" aria-label="Send" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+    </button>
+    <div class="count" id="count" title="Hold to change the minimum"></div>
+  </div>
+
+  <div class="scrim" id="confirm" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle">Send morning pages?</h2>
+      <p id="stats"></p>
+      <div class="actions">
+        <button type="button" id="cancelSend">Cancel</button>
+        <button type="button" class="primary" id="doSend">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim" id="minModal" hidden>
+    <form class="card" role="dialog" aria-modal="true" aria-labelledby="minTitle" id="minForm" novalidate>
+      <h2 id="minTitle">Minimum characters</h2>
+      <input id="minInput" type="number" inputmode="numeric" aria-label="Minimum characters">
+      <p class="hint" id="minHint"></p>
+      <button type="button" class="reset" id="minReset"></button>
+      <div class="actions">
+        <button type="button" id="minCancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const MIN_CHARS = 1600;          // default minimum; a long-press on the counter overrides it per device
+    const MIN_RANGE = [100, 10000];  // accepted minimum
+    const HOLD_MS = 600;             // long-press duration on the counter
+    const AUTOSAVE_MS = 1000;        // draft save after a typing pause
+    const SENT_MS = 2000;            // how long "Sent" shows
+    const MAX_CHARS = 50000;         // the server's limit
+    const API_URL = "/api/morning-pages";
+    const DRAFT_KEY = "morning-pages:draft";
+    const ID_KEY = "morning-pages:draft-id";       // the draft's send id, kept until the server confirms (safe retries)
+    const MIN_KEY = "morning-pages:min";
+    const BACK_URL = "/";            // where swipe-back goes without history: the dashboard
+    const SWIPE_START_MS = 300;      // a swipe must start moving this soon (later = text selection, not back)
+    const SWIPE_DISTANCE = 0.33;     // share of the screen width that commits the swipe
+    const SWIPE_FLICK = 0.5;         // or a flick faster than this, in px/ms
+    const $ = (id) => document.getElementById(id);
+    const text = $("text"), count = $("count"), send = $("send");
+    const confirmEl = $("confirm"), minModal = $("minModal"), minInput = $("minInput"), minHint = $("minHint");
+    const fmt = (n) => n.toLocaleString("en-US");
+    const root = document.documentElement;
+    const chars = (s) => Array.from(s).length;
+    const words = (s) => (s.trim().match(/\S+/g) || []).length;
+
+    let minimum = Number(localStorage.getItem(MIN_KEY)) || MIN_CHARS;
+    let sentUntil = 0, sending = false, failed = "", saveTimer = 0, savedSel = null, dirty = false, swallowClick = false, started = false;
+
+    // ---- Draft ----
+    function saveDraft() {
+      clearTimeout(saveTimer);
+      dirty = false;
+      if (text.value) localStorage.setItem(DRAFT_KEY, text.value);
+      else localStorage.removeItem(DRAFT_KEY);
+    }
+    text.value = localStorage.getItem(DRAFT_KEY) || "";
+    const flush = () => dirty && saveDraft();
+    addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => document.hidden && flush());
+
+    // ---- Layout: grow with the text, keep the caret above the bar and keyboard ----
+    function grow() {
+      const y = scrollY;
+      text.style.height = "auto";
+      text.style.height = text.scrollHeight + "px";
+      scrollTo(0, y);
+      alignBar();
+    }
+    // The counter and button end where the text column ends.
+    function alignBar() {
+      root.style.setProperty("--bar-right", Math.max(0, root.clientWidth - text.getBoundingClientRect().right) + "px");
+    }
+    // Caret position: mirror the textarea's wrapping in a hidden div and measure a marker at the caret.
+    const mirror = document.createElement("div");
+    mirror.setAttribute("aria-hidden", "true");
+    mirror.style.cssText = "position:absolute;top:0;left:-99999px;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;padding:0;border:0;";
+    document.body.append(mirror);
+    function caretRect() {
+      const cs = getComputedStyle(text);
+      for (const k of ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "fontFeatureSettings", "tabSize", "textTransform"]) mirror.style[k] = cs[k];
+      mirror.style.width = text.clientWidth + "px";
+      mirror.textContent = text.value.slice(0, text.selectionEnd);
+      const mark = document.createElement("span");
+      mark.textContent = "\u200b";
+      mirror.append(mark);
+      const top = text.getBoundingClientRect().top + mark.offsetTop;
+      return { top, bottom: top + parseFloat(cs.lineHeight) };
+    }
+    function keepCaretVisible() {
+      if (document.activeElement !== text || text.selectionStart !== text.selectionEnd) return;
+      const vv = visualViewport;
+      const viewTop = vv ? vv.offsetTop : 0;
+      const viewBottom = vv ? vv.offsetTop + vv.height : innerHeight;
+      const c = caretRect();
+      const limit = viewBottom - $("bar").offsetHeight - 8;
+      if (c.bottom > limit) scrollBy(0, c.bottom - limit);
+      else if (c.top < viewTop + 8) scrollBy(0, c.top - viewTop - 8);
+    }
+    // Keyboard height = layout viewport bottom minus visual viewport bottom. Android Chrome (resizes-content)
+    // shrinks the layout viewport, so this is ~0 there; iOS keeps the layout and shrinks only the visual one.
+    // Events can arrive before the layout has resized, so re-measure on every resize and for a moment after.
+    function syncKeyboard() {
+      const vv = visualViewport;
+      if (!vv) return;
+      const kb = Math.max(0, Math.round(root.clientHeight - vv.height - vv.offsetTop));
+      root.style.setProperty("--kb", kb + "px");
+      if (innerWidth !== fullH.w) fullH = { w: innerWidth, h: 0 };
+      fullH.h = Math.max(fullH.h, root.clientHeight);
+      root.classList.toggle("kb-open", fullH.h - (vv.offsetTop + vv.height) > 120);
+    }
+    let fullH = { w: 0, h: 0 };
+    let settleUntil = 0;
+    function settleKeyboard() {
+      const running = performance.now() < settleUntil;
+      settleUntil = performance.now() + 1000;
+      if (running) return;
+      (function tick() {
+        syncKeyboard();
+        if (performance.now() < settleUntil) requestAnimationFrame(tick);
+        else keepCaretVisible();
+      })();
+    }
+    if (window.visualViewport) {
+      visualViewport.addEventListener("resize", () => { syncKeyboard(); keepCaretVisible(); settleKeyboard(); });
+      visualViewport.addEventListener("scroll", syncKeyboard);
+    }
+    addEventListener("resize", settleKeyboard);
+    document.addEventListener("selectionchange", () => { if (document.activeElement === text && performance.now() > settleUntil) keepCaretVisible(); });
+    text.addEventListener("focus", settleKeyboard);
+    text.addEventListener("blur", settleKeyboard);
+
+    // ---- Counter and send button ----
+    // "Sent" for a moment after a save. Otherwise the count; at the minimum the send button, with "Offline"
+    // (button disabled) or the last send's error (the button then retries without asking again).
+    function render() {
+      if (Date.now() < sentUntil) {
+        count.textContent = "Sent";
+        count.className = "count sent";
+        send.hidden = true;
+        return;
+      }
+      const n = chars(text.value);
+      const done = n >= minimum && n <= MAX_CHARS;
+      const offline = !navigator.onLine;
+      if (n > MAX_CHARS) {
+        count.textContent = `${n} / ${MAX_CHARS} max`;
+        count.className = "count error";
+      } else if (done && (offline || failed)) {
+        count.textContent = offline ? "Offline" : failed;
+        count.className = "count " + (offline ? "note" : "error");
+      } else {
+        count.textContent = done ? String(n) : `${n} / ${minimum}`;
+        count.className = "count" + (done ? " done" : "");
+      }
+      if (done && send.hidden && started) { send.classList.remove("enter"); void send.offsetWidth; send.classList.add("enter"); }
+      send.hidden = !done;
+      send.disabled = sending || offline;
+      send.setAttribute("aria-label", failed ? "Try again" : "Send");
+    }
+    addEventListener("online", render);
+    addEventListener("offline", render);
+
+    text.addEventListener("input", () => {
+      grow();
+      keepCaretVisible();
+      failed = "";
+      localStorage.removeItem(ID_KEY); // changed text gets a new id, so a lost-but-saved earlier send can't swallow it
+      render();
+      dirty = true;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraft, AUTOSAVE_MS);
+    });
+
+    // Tap or click anywhere outside the text (side columns, below it) puts the cursor at the end.
+    document.addEventListener("click", (e) => {
+      if (e.target.closest(".scrim, .bar, textarea") || !confirmEl.hidden || !minModal.hidden) return;
+      text.focus();
+      text.setSelectionRange(text.value.length, text.value.length);
+    });
+    // Keep the caret in the text when clicking the counter or button with a mouse.
+    $("bar").addEventListener("mousedown", (e) => e.preventDefault());
+
+    // ---- Confirm modal ----
+    function openConfirm() {
+      if (sending || chars(text.value) < minimum) return;
+      savedSel = [text.selectionStart, text.selectionEnd];
+      $("stats").textContent = `${fmt(chars(text.value))} characters · ${fmt(words(text.value))} words`;
+      confirmEl.hidden = false;
+      $("doSend").focus();
+    }
+    function closeModal(el) {
+      el.hidden = true;
+      text.focus({ preventScroll: true });
+      if (savedSel) text.setSelectionRange(...savedSel);
+    }
+    send.addEventListener("click", () => (failed ? sendPage() : openConfirm()));
+    $("cancelSend").addEventListener("click", () => closeModal(confirmEl));
+    $("doSend").addEventListener("click", sendPage);
+    confirmEl.addEventListener("click", (e) => e.target === confirmEl && closeModal(confirmEl));
+
+    async function sendPage() {
+      confirmEl.hidden = true;
+      if (sending) return;
+      let id = localStorage.getItem(ID_KEY);
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem(ID_KEY, id);
+      }
+      saveDraft();
+      sending = true;
+      failed = "";
+      text.readOnly = true;
+      render();
+      let ok = false, status = 0;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id, text: text.value, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }),
+        });
+        status = res.status;
+        ok = res.ok && (await res.json().catch(() => ({}))).ok === true;
+      } catch {}
+      sending = false;
+      text.readOnly = false;
+      if (!ok) {
+        // The text stays on the page and in the draft (same id), so a retry can't create a second entry.
+        failed = status === 401 ? "Logged out. Log in again" : status === 400 ? "Couldn't send this page" : "Couldn't send. Try again";
+        render();
+        text.focus({ preventScroll: true }); // back to writing where the cursor was (the confirm button had focus)
+        if (savedSel) text.setSelectionRange(...savedSel);
+        return;
+      }
+      localStorage.removeItem(ID_KEY);
+      text.value = "";
+      saveDraft();
+      grow();
+      scrollTo(0, 0);
+      sentUntil = Date.now() + SENT_MS;
+      render();
+      setTimeout(render, SENT_MS + 20);
+      text.focus();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (!confirmEl.hidden) {
+        if (e.key === "Escape") { e.preventDefault(); closeModal(confirmEl); }
+        else if (e.key === "Enter" && document.activeElement !== $("cancelSend")) { e.preventDefault(); sendPage(); }
+      } else if (!minModal.hidden) {
+        if (e.key === "Escape") { e.preventDefault(); closeModal(minModal); }
+      } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        openConfirm();
+      }
+    });
+
+    // ---- Long-press the counter: edit the minimum ----
+    let holdTimer = 0;
+    count.addEventListener("pointerdown", () => { holdTimer = setTimeout(openMin, HOLD_MS); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((t) => count.addEventListener(t, () => clearTimeout(holdTimer)));
+    count.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    function openMin() {
+      savedSel = [text.selectionStart, text.selectionEnd];
+      minInput.value = minimum;
+      minHint.textContent = `${fmt(MIN_RANGE[0])} to ${fmt(MIN_RANGE[1])}`;
+      minHint.className = "hint";
+      $("minReset").textContent = `Reset to ${fmt(MIN_CHARS)}`;
+      $("minReset").hidden = minimum === MIN_CHARS;
+      minModal.hidden = false;
+      swallowClick = true;
+      minInput.focus();
+      minInput.select();
+    }
+    function setMin(n) {
+      minimum = n;
+      if (n === MIN_CHARS) localStorage.removeItem(MIN_KEY);
+      else localStorage.setItem(MIN_KEY, String(n));
+      render();
+      closeModal(minModal);
+    }
+    $("minForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const n = Math.round(Number(minInput.value));
+      if (!Number.isFinite(n) || n < MIN_RANGE[0] || n > MIN_RANGE[1]) {
+        minHint.textContent = `Use a number from ${fmt(MIN_RANGE[0])} to ${fmt(MIN_RANGE[1])}`;
+        minHint.className = "hint err";
+        return;
+      }
+      setMin(n);
+    });
+    $("minReset").addEventListener("click", () => setMin(MIN_CHARS));
+    $("minCancel").addEventListener("click", () => closeModal(minModal));
+    minModal.addEventListener("click", (e) => e.target === minModal && closeModal(minModal));
+    // The finger or mouse release that ends the long-press must not click the sheet that opened under it.
+    document.addEventListener("pointerup", () => { if (swallowClick) setTimeout(() => { swallowClick = false; }, 100); }, true);
+    document.addEventListener("click", (e) => { if (swallowClick) { e.preventDefault(); e.stopPropagation(); swallowClick = false; } }, true);
+    count.addEventListener("touchend", (e) => swallowClick && e.preventDefault());
+
+    // ---- Swipe right to go back (touch only) ----
+    const page = [document.querySelector("main"), $("bar")];
+    const backHint = $("backHint");
+    let swipe = null;
+    function setSwipe(dx, animate) {
+      const w = innerWidth;
+      for (const el of page) {
+        el.style.transition = animate ? "translate .22s ease" : "";
+        el.style.translate = dx ? `${dx}px 0` : "";
+      }
+      backHint.style.transition = animate ? "opacity .22s ease" : "";
+      backHint.style.opacity = Math.min(1, dx / (w * SWIPE_DISTANCE));
+      root.classList.toggle("swiping", dx > 0 || animate);
+    }
+    function goBack() {
+      flush();
+      if (history.length > 1 && document.referrer) history.back();
+      else location.href = BACK_URL;
+    }
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || !confirmEl.hidden || !minModal.hidden) { swipe = null; return; }
+      const t = e.touches[0];
+      swipe = { x: t.clientX, y: t.clientY, t: performance.now(), on: null, dx: 0, last: [t.clientX, performance.now()], v: 0 };
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!swipe || swipe.on === false) return;
+      const t = e.touches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+      if (swipe.on === null) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        swipe.on = dx > 0 && dx > Math.abs(dy) * 1.5 && performance.now() - swipe.t < SWIPE_START_MS;
+        if (!swipe.on) return;
+      }
+      e.preventDefault();
+      const now = performance.now();
+      swipe.v = (t.clientX - swipe.last[0]) / Math.max(1, now - swipe.last[1]);
+      swipe.last = [t.clientX, now];
+      swipe.dx = Math.max(0, dx);
+      setSwipe(swipe.dx, false);
+    }, { passive: false });
+    function endSwipe(cancelled) {
+      if (!swipe || !swipe.on) { swipe = null; return; }
+      const go = !cancelled && (swipe.dx > innerWidth * SWIPE_DISTANCE || (swipe.v > SWIPE_FLICK && swipe.dx > 40));
+      swipe = null;
+      if (!go) { setSwipe(0, true); setTimeout(() => root.classList.remove("swiping"), 240); return; }
+      setSwipe(innerWidth, true);
+      setTimeout(goBack, 220);
+    }
+    document.addEventListener("touchend", () => endSwipe(false));
+    document.addEventListener("touchcancel", () => endSwipe(true));
+    // Coming back to this page from history (bfcache) must not show it half swiped.
+    addEventListener("pageshow", () => { setSwipe(0, false); root.classList.remove("swiping"); });
+
+    // ---- Start ----
+    addEventListener("resize", grow);
+    grow();
+    render();
+    started = true;
+    syncKeyboard();
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+  </script>
+</body>
+</html>

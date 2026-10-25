@@ -38,9 +38,15 @@ for (const path of ["/private/morning-visualization/", "/private/morning-visuali
   check(code === 404 || code === 401, `${path} is ${code}`);
 }
 check((await status("/api/morning-visualization/audio", { headers: { range: "bytes=0-1" } })) === 401, "/api/morning-visualization/audio is 401");
+for (const path of ["/private/morning-pages/", "/private/morning-pages/icon.svg", "/private/morning-pages/fonts/inter-var.woff2"]) {
+  const code = await status(path);
+  check(code === 404 || code === 401, `${path} is ${code}`);
+}
+check((await status("/api/morning-pages", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })) === 401, "POST /api/morning-pages is 401");
 
 for (const path of ["/middleware.js", "/api/_lib/session.js", "/api/_lib/totp.js", "/tests/api.test.mjs",
-  "/AGENTS.md", "/vercel.json", "/scripts/check-live.mjs", "/.vercelignore"]) {
+  "/AGENTS.md", "/vercel.json", "/scripts/check-live.mjs", "/.vercelignore",
+  "/db/morning-pages/schema.js", "/drizzle.morning-pages.config.js", "/api/_lib/morning-pages.js"]) {
   const code = await status(path);
   check(code !== 200, `${path} is not served (${code})`);
 }

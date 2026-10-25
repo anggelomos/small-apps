@@ -12,6 +12,11 @@ const PRIVATE_APPS = [
       <rect x="17.4" y="16" width="4.8" height="16" rx="2.4" fill="#7c5cf0"></rect>
       <rect x="25.8" y="16" width="4.8" height="16" rx="2.4" fill="#7c5cf0"></rect>
     </svg></span>` },
+  { name: "Morning Pages", desc: "Write your morning pages, then send them.", href: "/private/morning-pages/",
+    icon: `<span class="icon plain"><svg viewBox="0 0 48 48">
+      <rect x="12" y="8" width="24" height="32" rx="3.5" fill="#fff" stroke="#15181d" stroke-width="2.4"></rect>
+      <path d="M17 17h14M17 23h14M17 29h9" stroke="#11a05a" stroke-width="2.4" stroke-linecap="round"></path>
+    </svg></span>` },
 ];
 
 const CSS = `

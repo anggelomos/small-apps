@@ -58,6 +58,22 @@ NOTION_ENV_FILE=path/to/0600.env node scripts/craving-log-import.mjs   # LogsDB 
 
 Entries before the move live in LogsDB too (`Type` = `craving-log`); the import copied them as `source = notion`. Rollback: `db/craving-log/ROLLBACK.md`.
 
+### Morning Pages
+
+A blank page for morning pages. The counter turns green at the minimum (1,600 by default; hold the counter to change it on this device), the send button appears, and a confirmed send becomes one row in `morning_pages.entries` in the self-hosted Supabase Postgres on lomos-local. The page keeps the draft in localStorage until the server confirms the save, with a send id kept alongside it, so a retry after a lost response is a duplicate, not a second row. Postgres computes `char_count` and `word_count`. `api/morning-pages.js` inserts through PostgREST at `api-supabase.lomos.dev` with the same three narrow credentials as Craving Log, but its own: a Cloudflare Access service token for Morning Pages, the Kong anon key, and a JWT for `morning_pages_writer`, a role that can only INSERT `id`, `text` and `time_zone`.
+
+Environment variables (Vercel, sensitive): `MORNING_PAGES_SUPABASE_URL`, `MORNING_PAGES_SUPABASE_APIKEY`, `MORNING_PAGES_SUPABASE_JWT`, `MORNING_PAGES_CF_ACCESS_CLIENT_ID`, `MORNING_PAGES_CF_ACCESS_CLIENT_SECRET`. Their sources are the 0600 files in `~/home-server-configs/homelab-stack/supabase/` (`.env` `ANON_KEY`, `credentials/morning_pages_writer-jwt.env`, `credentials/small-apps-morning-pages-access.env`); load them from there, never paste them. The JWT expires 2027-10-25.
+
+Schema and migrations (Drizzle, owned by the `morning_pages` role) are in `db/morning-pages/`, with their own config. On lomos-local:
+
+```sh
+npx drizzle-kit generate --config drizzle.morning-pages.config.js   # after editing db/morning-pages/schema.js
+node scripts/morning-pages-migrate.mjs                              # applies them as the morning_pages owner
+node scripts/morning-pages-verify.mjs                               # end-to-end check through the public path (deletes its probe row)
+```
+
+There's no history view: read entries in Supabase Studio.
+
 ### Log out everywhere
 
 Rotating the signing secret invalidates every session cookie at once:

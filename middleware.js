@@ -4,7 +4,7 @@ import { needsRenewal, sessionCookie, sessionFromRequest, signSession } from "./
 
 export const config = {
   runtime: "nodejs",
-  matcher: ["/private", "/private/:path*", "/api/me", "/api/morning-visualization/:path*", "/api/craving-log"],
+  matcher: ["/private", "/private/:path*", "/api/me", "/api/morning-visualization/:path*", "/api/craving-log", "/api/morning-pages"],
 };
 
 export default function middleware(request) {

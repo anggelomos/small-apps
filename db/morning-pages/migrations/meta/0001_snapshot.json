@@ -1,0 +1,100 @@
+{
+  "id": "c0ae295b-bab2-482c-8b40-351b7a455b3a",
+  "prevId": "ed1905a7-e1fa-4c18-ac59-6a3acdbad55e",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "morning_pages.entries": {
+      "name": "entries",
+      "schema": "morning_pages",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "char_count": {
+          "name": "char_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "type": "stored",
+            "as": "char_length(\"text\")"
+          }
+        },
+        "word_count": {
+          "name": "word_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "type": "stored",
+            "as": "regexp_count(\"text\", '\\S+')"
+          }
+        },
+        "time_zone": {
+          "name": "time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_test": {
+          "name": "is_test",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "entries_text_not_blank": {
+          "name": "entries_text_not_blank",
+          "value": "\"morning_pages\".\"entries\".\"text\" ~ '\\S'"
+        },
+        "entries_text_max": {
+          "name": "entries_text_max",
+          "value": "char_length(\"morning_pages\".\"entries\".\"text\") <= 50000"
+        },
+        "entries_time_zone": {
+          "name": "entries_time_zone",
+          "value": "\"morning_pages\".\"entries\".\"time_zone\" ~ '^[A-Za-z0-9_+/-]{1,64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "morning_pages": "morning_pages"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
