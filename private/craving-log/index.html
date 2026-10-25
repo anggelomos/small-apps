@@ -740,7 +740,7 @@
     function sync() {
       const s = state.step;
       document.querySelectorAll("section[data-step]").forEach((el) => { el.hidden = Number(el.dataset.step) !== s; });
-      $("back").style.visibility = s === 1 ? "hidden" : "visible";
+      $("back").setAttribute("aria-label", s === 1 ? "Back to apps" : "Back");
       $("stepLabel").textContent = s === 1 ? "" : `${s} / ${state.mode === "already" ? 2 : 5}`;
 
       // Inputs mirror state (only write when different, so the caret doesn't jump).
@@ -909,7 +909,8 @@
     $("cont4").addEventListener("click", () => go(5));
     $("yes").addEventListener("click", () => finish("did-it-anyway", true));
     $("no").addEventListener("click", () => finish("resisted", false));
-    $("back").addEventListener("click", () => { if (state.step > 1) go(state.step - 1); });
+    // Step 1 leaves to the dashboard; the draft and pending entries stay in localStorage.
+    $("back").addEventListener("click", () => { if (state.step > 1) go(state.step - 1); else location.href = "/"; });
     $("end").addEventListener("click", restart);
     $("pending").addEventListener("click", flush);
     addEventListener("online", flush);
