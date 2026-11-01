@@ -21,9 +21,9 @@ test("zones run UR, BR, UL, BL, UF, BF, then the tongue", () => {
   assert.deepEqual(STEPS.map((s) => s.label), ["Upper right", "Bottom right", "Upper left", "Bottom left", "Upper front", "Bottom front", "Tongue"]);
 });
 
-test("defaults: 5 s startup, 30 s per zone, auto-start off, system theme", () => {
+test("defaults: 5 s startup, 30 s per zone, auto-start off, mirror off, system theme", () => {
   const { DEFAULTS, RANGES } = load();
-  assert.deepEqual(DEFAULTS, { startup: 5, sector: 30, autoStart: false, theme: "system" });
+  assert.deepEqual(DEFAULTS, { startup: 5, sector: 30, autoStart: false, mirror: false, theme: "system" });
   assert.deepEqual(RANGES, { startup: [0, 15, 1], sector: [10, 60, 5] });
 });
 
