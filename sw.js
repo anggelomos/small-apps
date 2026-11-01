@@ -1,4 +1,4 @@
-const CACHE_VERSION = "small-apps-v18";
+const CACHE_VERSION = "small-apps-v19";
 const APP_SHELL = [
   "/",
   "/index.html",

@@ -161,11 +161,6 @@
       outline: 0;
       transform: translateY(-3px);
     }
-    .app-card.prep-card:hover, .app-card.prep-card:focus-visible {
-      border-color: rgba(217, 107, 26, 0.45);
-      background: #fffaf3;
-      box-shadow: 0 22px 60px rgba(217, 107, 26, 0.12);
-    }
     .app-card.qr-card:hover, .app-card.qr-card:focus-visible {
       border-color: rgba(23, 105, 224, 0.45);
       background: #f8fbff;
@@ -199,30 +194,6 @@
     }
     .icon svg { width: 2.8rem; height: 2.8rem; }
     .icon svg * { vector-effect: non-scaling-stroke; }
-
-    .bowl {
-      position: relative;
-      width: 2.25rem;
-      height: 1.48rem;
-      border-radius: 0 0 1.5rem 1.5rem;
-      background: var(--accent);
-      overflow: hidden;
-    }
-    .bowl::before {
-      content: "";
-      position: absolute;
-      left: 0.18rem;
-      right: 0.18rem;
-      top: -0.26rem;
-      height: 0.72rem;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 28% 46%, #fff 0 0.11rem, transparent 0.12rem),
-        radial-gradient(circle at 48% 34%, #fff 0 0.12rem, transparent 0.13rem),
-        radial-gradient(circle at 65% 48%, #fff 0 0.1rem, transparent 0.11rem),
-        #f7f0e4;
-      border: 0.12rem solid #0f7f64;
-    }
 
     .app-card strong {
       display: block;
@@ -264,30 +235,6 @@
 
     <section class="apps-section" id="apps-section">
       <div class="gallery" id="apps" aria-label="Available apps">
-        <a class="app-card" href="/meal-prep-cook/" data-search="meal prep cook">
-          <span class="icon" aria-hidden="true"><span class="bowl"></span></span>
-          <span>
-            <strong>Meal Prep Cook</strong>
-            <span class="desc">Calculate water, salt, oil, and seasonings for proteins.</span>
-          </span>
-        </a>
-
-        <a class="app-card prep-card" href="/meal-prep/" data-search="meal prep">
-          <span class="icon plain" aria-hidden="true">
-            <svg viewBox="0 0 48 48">
-              <rect x="7.5" y="8.5" width="33" height="31" rx="7.5" fill="#fff" stroke="#15181d" stroke-width="2.4"></rect>
-              <path d="M24 8.5v31M7.5 23.5h33" fill="none" stroke="#ececef" stroke-width="2.4"></path>
-              <circle cx="15.8" cy="16" r="2.8" fill="#f08a3c"></circle>
-              <circle cx="32.2" cy="16" r="2.8" fill="#15181d"></circle>
-              <path d="M17.5 32.5l4.4 4.5 9.8-11" fill="none" stroke="#d96b1a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </span>
-          <span>
-            <strong>Meal Prep</strong>
-            <span class="desc">Tap weekly meals on or off and total raw or cooked ingredients.</span>
-          </span>
-        </a>
-
         <a class="app-card qr-card" href="/qr-code/" data-search="qr maker qr code">
           <span class="icon plain" aria-hidden="true">
             <svg viewBox="0 0 48 48">
