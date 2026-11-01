@@ -20,14 +20,14 @@ This repo hosts small public apps for personal use. Each app must live in its ow
 - Before edits, inspect current files and preserve existing simple static patterns.
 - For each new app or update, validate core calculations/interactions locally where possible.
 - After finishing, run `git status --short`.
-- Commit, push, and deploy every completed change.
+- Commit and push every completed change straight to `main` without asking first; the user reviews it in production.
 
 ## Deployment
 The Vercel project is connected to the GitHub repo, so pushing to `main` deploys to production:
 1. `npm test`
 2. `git add ...`
 3. `git commit -m "type(app-name) - short message"`
-4. `git push`
+4. `git push origin HEAD:main` (fast-forward only, never force)
 5. Check the deployment is Ready (`npx vercel ls small-apps --prod`), then run `node scripts/check-live.mjs`.
 
 Private apps: see the README. Never commit secrets, and never put the hidden login keyword or path in public files or the README.
