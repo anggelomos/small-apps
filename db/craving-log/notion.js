@@ -3,7 +3,10 @@ import { ACTIVITIES, DATA_SOURCE_ID, validateEntry } from "../../api/_lib/cravin
 
 const NOTION = "https://api.notion.com/v1";
 const NOTION_VERSION = "2025-09-03";
-const ACTIVITY_IDS = Object.fromEntries(Object.entries(ACTIVITIES).map(([id, label]) => [label, id]));
+const ACTIVITY_IDS = {
+  ...Object.fromEntries(Object.entries(ACTIVITIES).map(([id, label]) => [label, id])),
+  "Do nothing (few min)": "do-nothing", // the label before 2026-11-23
+};
 
 const plain = (rt) => (rt ?? []).map((t) => t.plain_text).join("");
 const headers = (token) => ({ authorization: `Bearer ${token}`, "notion-version": NOTION_VERSION, "content-type": "application/json" });
@@ -49,7 +52,7 @@ export function entryFromNotionPage(page) {
     when: page.properties.Date?.date?.start,
   };
   if (mode === "want") {
-    body.activities = (fields.Activities ?? "").split(", ").filter(Boolean).map((a) => ACTIVITY_IDS[a.replace(/^☑ /, "")] ?? a);
+    body.activities = (fields.Activities === "none" ? "" : fields.Activities ?? "").split(", ").filter(Boolean).map((a) => ACTIVITY_IDS[a.replace(/^☑ /, "")] ?? a);
     body.stillWanted = fields["Still wanted it"] === "Yes" ? true : fields["Still wanted it"] === "No" ? false : undefined;
   }
   const { entry, error } = validateEntry(body, Infinity);

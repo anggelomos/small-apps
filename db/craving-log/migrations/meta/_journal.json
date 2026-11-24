@@ -36,6 +36,13 @@
       "when": 1792943852570,
       "tag": "0004_rainwall_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795487993501,
+      "tag": "0005_look_at_wall_optional_activities",
+      "breakpoints": true
     }
   ]
 }

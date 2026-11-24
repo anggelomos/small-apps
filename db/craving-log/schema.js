@@ -12,7 +12,7 @@ export const SLUG_PATTERN = "^[a-z0-9]+(-[a-z0-9]+)*$";
 
 export const mode = cravingLog.enum("mode", ["already", "want"]);
 export const outcome = cravingLog.enum("outcome", ["already-did-it", "resisted", "did-it-anyway"]);
-export const activity = cravingLog.enum("activity", ["brush-teeth", "do-nothing", "walk", "water", "cold-water", "exercise"]);
+export const activity = cravingLog.enum("activity", ["brush-teeth", "do-nothing", "walk", "water", "cold-water", "exercise", "look-at-wall"]);
 /** `app` rows come from the phone, `notion` rows were imported once from LogsDB, `rainwall` rows come from the RainWall extension */
 export const source = cravingLog.enum("source", ["app", "notion", "rainwall"]);
 /** `productive` rows are RainWall productive sessions, one per session */
@@ -56,8 +56,10 @@ export const entries = cravingLog.table("entries", {
       AND ${t.durationMinutes} IS NULL AND ${t.progress} IS NULL AND ${t.endedAt} IS NULL AND ${t.endReason} IS NULL
       AND ((${t.before} IS NOT NULL AND ${t.trigger} IS NOT NULL AND CASE ${t.mode}
         WHEN 'already' THEN ${t.outcome} = 'already-did-it' AND ${t.stillWanted} IS NULL AND cardinality(${t.activities}) = 0
-        ELSE ${t.outcome} <> 'already-did-it' AND ${t.stillWanted} IS NOT NULL AND cardinality(${t.activities}) > 0
-          AND ${t.stillWanted} = (${t.outcome} = 'did-it-anyway') END)
+        ELSE ${t.outcome} <> 'already-did-it' AND ${t.stillWanted} IS NOT NULL
+          AND ${t.stillWanted} = (${t.outcome} = 'did-it-anyway')
+          -- resisted may skip the activities (Craving Log's "Log craving" on Try something first)
+          AND (cardinality(${t.activities}) > 0 OR ${t.outcome} = 'resisted') END)
       -- RainWall's "Log craving and close": only the reason, resisted on the spot
       OR (${t.source} = 'rainwall' AND ${t.mode} = 'want' AND ${t.outcome} = 'resisted' AND ${t.stillWanted} IS FALSE
         AND cardinality(${t.activities}) = 0 AND ${t.before} IS NULL AND ${t.trigger} IS NULL))

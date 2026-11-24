@@ -242,7 +242,11 @@
     .cards { display: grid; gap: 0.6rem; }
     .cards.cravings { display: flex; flex-wrap: wrap; justify-content: center; }
     .cards.cravings .card { flex: 0 0 calc((100% - 1.2rem) / 3); }
-    .cards.activities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* 3 columns even on the narrowest phones (Galaxy Z Fold cover), so these cards run a little tighter. */
+    .cards.activities { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+    .cards.activities .card { gap: 0.3rem; min-height: 5rem; padding: 0.6rem 0.25rem; border-radius: 0.9rem; font-size: 0.8rem; line-height: 1.15; overflow-wrap: break-word; }
+    .cards.activities .card .emoji { font-size: 1.4rem; }
+    .cards.activities .order { top: 0.3rem; right: 0.3rem; width: 1.15rem; height: 1.15rem; font-size: 0.68rem; }
     .card {
       position: relative;
       display: grid;
@@ -340,6 +344,13 @@
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.28; cursor: default; transform: none; }
+    .btn.secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+
+    /* "Log craving" on Try something first: tap to arm, then hold to log. */
+    .btn.hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .btn.hold.armed { border-color: var(--danger); color: var(--danger); }
+    .btn.hold .fill { position: absolute; inset: 0; background: var(--danger); opacity: 0.18; transform: scaleX(0); transform-origin: left; pointer-events: none; }
+    .btn.hold .hold-text { position: relative; }
 
     /* ---------- End screen ---------- */
     .end {
@@ -429,7 +440,10 @@
       <h1>Try something first</h1>
       <p class="sub">Pick one or more. Do them in the order you pick.</p>
       <div class="cards activities" id="activities" role="group" aria-label="Activities"></div>
-      <div class="actions"><button class="btn" id="cont3" type="button">Continue</button></div>
+      <div class="actions">
+        <button class="btn" id="cont3" type="button">Continue</button>
+        <button class="btn secondary hold" id="quickLog" type="button"><span class="fill" id="quickFill"></span><span class="hold-text" id="quickLabel">Log craving</span></button>
+      </div>
     </section>
 
     <section data-step="4">
@@ -457,6 +471,8 @@
     const THEME_KEY = "craving-log:theme";
     const MIN_WHY = 20;
     const END_DELAY_MS = 1000;
+    const HOLD_MS = 5000; // "Log craving" on Try something first: how long to hold once armed
+    const ARM_TIMEOUT_MS = 5000; // armed with no hold for this long -> back to "Log craving"
 
     const CRAVINGS = [
       { id: "junk-food", label: "Junk food", icon: "🍔", consequence: "It will destroy the rest of your day and/or your sleep." },
@@ -468,11 +484,12 @@
 
     const ACTIVITIES = [
       { id: "brush-teeth", label: "Brush teeth", icon: "🪥" },
-      { id: "do-nothing", label: "Do nothing (few min)", icon: "🧘" },
+      { id: "look-at-wall", label: "Look at the wall/roof", icon: "👀" },
       { id: "walk", label: "Go for a walk", icon: "🚶" },
       { id: "water", label: "Drink water", icon: "💧" },
       { id: "cold-water", label: "Cold water hands", icon: "🧊" },
       { id: "exercise", label: "Squats / push-ups", icon: "💪" },
+      { id: "do-nothing", label: "Do nothing", icon: "🕳️" },
     ];
 
     // "No" (resisted).
@@ -794,6 +811,7 @@
     }
 
     function go(step) {
+      resetQuickLog();
       state.step = step;
       $("picker").hidden = true;
       save();
@@ -879,6 +897,7 @@
       $("end").hidden = true;
       state = fresh();
       resetStartOver();
+      resetQuickLog();
       go(1);
     }
 
@@ -906,6 +925,67 @@
     });
     $("logBtn").addEventListener("click", () => { if (!step2Missing().length) finish("already-did-it"); else sync(); });
     $("cont3").addEventListener("click", () => go(4));
+
+    // "Log craving" on Try something first: the first tap arms it, then a 5 s hold logs a resisted entry with
+    // whatever activities are picked (maybe none). Letting go early keeps it armed; 5 s without a hold disarms it.
+    let armTimer, holdTimer, countTimer, holdStart = 0;
+    function quickLabel(text) { $("quickLabel").textContent = text; }
+    function setFill(p, ms = 0) {
+      const f = $("quickFill");
+      f.style.transition = ms ? `transform ${ms}ms linear` : "none";
+      f.style.transform = `scaleX(${p})`;
+    }
+    function stopHold() {
+      clearTimeout(holdTimer);
+      clearInterval(countTimer);
+      holdStart = 0;
+      setFill(0);
+    }
+    function resetQuickLog() {
+      clearTimeout(armTimer);
+      stopHold();
+      $("quickLog").classList.remove("armed");
+      quickLabel("Log craving");
+    }
+    function waitForHold() {
+      clearTimeout(armTimer);
+      armTimer = setTimeout(resetQuickLog, ARM_TIMEOUT_MS);
+      quickLabel("Hold 5s to log");
+    }
+    function startHold() {
+      if (!$("quickLog").classList.contains("armed") || holdStart) return;
+      clearTimeout(armTimer);
+      holdStart = Date.now();
+      const count = () => quickLabel(`Hold… ${Math.max(1, Math.ceil((HOLD_MS - (Date.now() - holdStart)) / 1000))}`);
+      count();
+      countTimer = setInterval(count, 200);
+      $("quickFill").getBoundingClientRect(); // start the transition from 0
+      setFill(1, HOLD_MS);
+      holdTimer = setTimeout(() => {
+        resetQuickLog();
+        finish("resisted", false);
+      }, HOLD_MS);
+    }
+    function endHold() {
+      if (!holdStart) return;
+      stopHold();
+      waitForHold();
+    }
+    $("quickLog").addEventListener("click", () => {
+      const b = $("quickLog");
+      if (b.classList.contains("armed") || !$("end").hidden) return; // the hold does the logging
+      b.classList.add("armed");
+      waitForHold();
+    });
+    $("quickLog").addEventListener("pointerdown", (e) => {
+      if (!$("quickLog").classList.contains("armed")) return;
+      startHold();
+      try { $("quickLog").setPointerCapture(e.pointerId); } catch {} // keeps the hold when the finger drifts off
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) $("quickLog").addEventListener(type, endHold);
+    $("quickLog").addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) startHold(); });
+    $("quickLog").addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") endHold(); });
+    $("quickLog").addEventListener("contextmenu", (e) => e.preventDefault());
     $("cont4").addEventListener("click", () => go(5));
     $("yes").addEventListener("click", () => finish("did-it-anyway", true));
     $("no").addEventListener("click", () => finish("resisted", false));
@@ -914,7 +994,7 @@
     $("end").addEventListener("click", restart);
     $("pending").addEventListener("click", flush);
     addEventListener("online", flush);
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") flush(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") flush(); else endHold(); });
 
     $("startOver").addEventListener("click", () => {
       const b = $("startOver");

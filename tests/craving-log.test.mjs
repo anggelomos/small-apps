@@ -101,7 +101,7 @@ test("validation: required fields, known values, consistent outcome, no future d
     { ...ALREADY, when: new Date(NOW + 10 * 60000).toISOString() },
     { ...ALREADY, outcome: "resisted" },
     { ...ALREADY, mode: "maybe" },
-    { ...RESISTED, activities: [] },
+    { ...RESISTED, activities: [], stillWanted: true, outcome: "did-it-anyway" },
     { ...RESISTED, activities: ["water", "water"] },
     { ...RESISTED, activities: ["nap"] },
     { ...RESISTED, stillWanted: "no" },
@@ -109,6 +109,9 @@ test("validation: required fields, known values, consistent outcome, no future d
   ];
   for (const body of bad) assert.ok(validateEntry(body, NOW).error, JSON.stringify(body));
   assert.equal(entryOf({ ...ALREADY, when: new Date(NOW + 2 * 60000).toISOString() }).mode, "already"); // small clock drift is fine
+  // The "Log craving" shortcut on Try something first: resisted with no (or any) activities.
+  assert.deepEqual(entryOf({ ...RESISTED, activities: [] }).activities, []);
+  assert.deepEqual(entryOf({ ...RESISTED, activities: ["look-at-wall", "do-nothing"] }).activities, ["look-at-wall", "do-nothing"]);
 });
 
 test("dbRow: the writer's columns, empty activities and null stillWanted for already", () => {

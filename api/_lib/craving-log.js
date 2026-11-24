@@ -24,11 +24,12 @@ export const CRAVINGS = {
 
 export const ACTIVITIES = {
   "brush-teeth": "Brush teeth",
-  "do-nothing": "Do nothing (few min)",
+  "look-at-wall": "Look at the wall/roof",
   walk: "Go for a walk",
   water: "Drink water",
   "cold-water": "Cold water hands",
   exercise: "Squats / push-ups",
+  "do-nothing": "Do nothing",
 };
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { "cache-control": "private, no-store" } });
@@ -57,10 +58,12 @@ export function validateEntry(body, nowMs = Date.now()) {
   }
   if (body.mode !== "want") return { error: "mode must be already or want" };
   const activities = Array.isArray(body.activities) ? body.activities : [];
-  if (!activities.length || activities.some((a) => !Object.hasOwn(ACTIVITIES, a)) || new Set(activities).size !== activities.length) {
-    return { error: "activities must be one or more known, distinct activities" };
+  if (activities.some((a) => !Object.hasOwn(ACTIVITIES, a)) || new Set(activities).size !== activities.length) {
+    return { error: "activities must be known, distinct activities" };
   }
   if (typeof body.stillWanted !== "boolean") return { error: "stillWanted must be true or false" };
+  // Only a resisted entry (the "Log craving" shortcut on Try something first) may skip the activities.
+  if (!activities.length && body.stillWanted) return { error: "activities must be one or more known, distinct activities" };
   const outcome = body.stillWanted ? "did-it-anyway" : "resisted";
   if (body.outcome !== outcome) return { error: `outcome must be ${outcome}` };
   return { entry: { ...entry, mode: "want", activities, stillWanted: body.stillWanted, outcome } };
@@ -96,7 +99,7 @@ export function bodyLines(entry) {
     `Trigger: ${entry.trigger}`,
   ];
   if (entry.mode === "want") {
-    lines.push(`Activities: ${entry.activities.map((a) => `☑ ${ACTIVITIES[a]}`).join(", ")}`);
+    lines.push(`Activities: ${entry.activities.map((a) => `☑ ${ACTIVITIES[a]}`).join(", ") || "none"}`);
     lines.push(`Still wanted it: ${entry.stillWanted ? "Yes" : "No"}`);
   }
   lines.push(`Outcome: ${entry.outcome}`);

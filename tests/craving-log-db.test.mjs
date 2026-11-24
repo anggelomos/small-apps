@@ -35,7 +35,7 @@ async function insertAsWriter(pg, row, role = "craving_log_writer") {
   }
 }
 
-const MIGRATION_COUNT = 5;
+const MIGRATION_COUNT = 6;
 
 // What the homelab helpers create: the owner role's schema and the NOLOGIN API roles.
 async function emptyDb() {
@@ -94,11 +94,15 @@ test("db: check constraints keep mode, outcome, activities and stillWanted consi
   const bad = [
     { ...dbRow(entryOf(ALREADY)), id: id(), outcome: "resisted" },
     { ...dbRow(entryOf(ALREADY)), id: id(), activities: ["water"] },
-    { ...dbRow(entryOf(RESISTED)), id: id(), activities: [] },
+    { ...dbRow(entryOf(RESISTED)), id: id(), activities: [], still_wanted: true, outcome: "did-it-anyway" },
     { ...dbRow(entryOf(RESISTED)), id: id(), still_wanted: null },
     { ...dbRow(entryOf(RESISTED)), id: id(), still_wanted: true },
   ];
   for (const row of bad) assert.equal(await sqlState(insertAsWriter(pg, row)), "23514", JSON.stringify(row));
+  // Resisted via the "Log craving" shortcut may have no activities; look-at-wall is a known activity.
+  await insertAsWriter(pg, { ...dbRow(entryOf(RESISTED)), id: id(), activities: [] });
+  await insertAsWriter(pg, { ...dbRow(entryOf(RESISTED)), id: id(), activities: ["look-at-wall"] });
+  assert.equal(await sqlState(insertAsWriter(pg, { ...dbRow(entryOf(RESISTED)), id: id(), activities: [], before: null })), "23514");
 });
 
 // A LogsDB page as the Notion API returns it for what notionPage() created.
@@ -117,7 +121,7 @@ function pageFromNotion(id, entry, log = null) {
 }
 
 test("import: a LogsDB page parses back into the entry it was made from", () => {
-  for (const body of [ALREADY, RESISTED, { ...RESISTED, stillWanted: true, outcome: "did-it-anyway", activities: ["brush-teeth", "do-nothing", "cold-water", "exercise"] }]) {
+  for (const body of [ALREADY, RESISTED, { ...RESISTED, activities: [] }, { ...RESISTED, stillWanted: true, outcome: "did-it-anyway", activities: ["brush-teeth", "look-at-wall", "do-nothing", "cold-water", "exercise"] }]) {
     const entry = entryOf(body);
     const pageId = "3fe41ab9-8366-814a-aa52-c56e58c83660";
     const parsed = entryFromNotionPage(pageFromNotion(pageId, entry));
@@ -129,7 +133,7 @@ test("import: a LogsDB page parses back into the entry it was made from", () => 
 });
 
 test("import: a page that doesn't parse stops the import instead of being skipped", () => {
-  const page = pageFromNotion(ALREADY.id, entryOf(RESISTED));
+  const page = pageFromNotion(ALREADY.id, entryOf({ ...RESISTED, stillWanted: true, outcome: "did-it-anyway" }));
   page.children = page.children.filter((b) => !b.bulleted_list_item.rich_text[0].plain_text.startsWith("Activities"));
   assert.throws(() => entryFromNotionPage(page), /activities/);
 });
