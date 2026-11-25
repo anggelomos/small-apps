@@ -2,7 +2,7 @@
 //   menu.json     written by Sexto every Sunday (PUT /api/viandas-sexto)
 //   choices.json  written by the app when the user presses Listo (POST /api/viandas), then Sexto gets a webhook
 //   order.json    written by Sexto as the order moves along (cart -> awaiting_payment -> confirmed)
-import { createHash, timingSafeEqual } from "node:crypto";
+import { bearer, sameSecret } from "./bearer.js";
 import { sameOrigin, sessionFromRequest } from "./session.js";
 import { ADDRESSES, isClosed, plan } from "../../private/viandas/logic.js";
 
@@ -51,14 +51,6 @@ const empty = (status) => new Response(status === 404 ? "Not found" : null, {
 
 export const todayInMontevideo = (nowMs) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Montevideo" }).format(new Date(nowMs));
-
-function sameSecret(given, expected) {
-  if (!expected || typeof given !== "string") return false;
-  const hash = (s) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(hash(given), hash(expected));
-}
-
-const bearer = (request) => (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
 
 async function readBody(request) {
   try {

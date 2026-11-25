@@ -35,12 +35,12 @@ async function insertAsWriter(pg, row, role = "craving_log_writer") {
   }
 }
 
-const MIGRATION_COUNT = 6;
+const MIGRATION_COUNT = 8;
 
 // What the homelab helpers create: the owner role's schema and the NOLOGIN API roles.
 async function emptyDb() {
   const pg = new PGlite();
-  await pg.exec("CREATE SCHEMA craving_log; CREATE ROLE craving_log_writer NOLOGIN; CREATE ROLE craving_log_rainwall NOLOGIN;");
+  await pg.exec("CREATE SCHEMA craving_log; CREATE ROLE craving_log_writer NOLOGIN; CREATE ROLE craving_log_rainwall NOLOGIN; CREATE ROLE craving_log_glc NOLOGIN;");
   return pg;
 }
 
@@ -235,4 +235,54 @@ test("db: checks reject RainWall rows that aren't a slug or don't fit their kind
   for (const row of bad) assert.equal(await sqlState(asRainwall(pg, { ...row, id: id() })), "23514", JSON.stringify(row));
   // A productive session with no "How did it go?" answer is still a valid row.
   await asRainwall(pg, { ...RAINWALL_PRODUCTIVE, id: id(), progress: [], end_reason: "ended-early" });
+});
+
+// ---------- GLC - Mental Health bot rows (migrations 0006-0007) ----------
+
+const asGlc = (pg, row) => insertAsWriter(pg, row, "craving_log_glc");
+const glcRow = (body) => ({ ...dbRow(entryOf(body)), source: "glc-mental-health" });
+
+test("db: the GLC role adds full-form craving rows for its own source, insert-only", async () => {
+  const pg = await freshDb();
+  await asGlc(pg, glcRow(ALREADY));
+  await asGlc(pg, glcRow(RESISTED));
+  await asGlc(pg, glcRow({ ...RESISTED, id: crypto.randomUUID(), activities: [] })); // the app's resisted shortcut
+  assert.equal(await sqlState(asGlc(pg, glcRow(ALREADY))), "23505"); // a retry is a duplicate
+  const { rows } = await pg.query("SELECT DISTINCT source::text, kind::text, is_test FROM craving_log.entries");
+  assert.deepEqual(rows, [{ source: "glc-mental-health", kind: "craving", is_test: false }]);
+
+  await pg.query("SET ROLE craving_log_glc");
+  for (const q of ["SELECT 1 FROM craving_log.entries", "UPDATE craving_log.entries SET why = 'x'", "DELETE FROM craving_log.entries"]) {
+    assert.equal(await sqlState(pg.query(q)), "42501", q);
+  }
+  await pg.query("RESET ROLE");
+  const id = () => crypto.randomUUID();
+  // RLS keeps it to its own source (the column default is app); kind, is_test and notion_page_id aren't granted.
+  const { source, ...noSource } = glcRow(ALREADY);
+  for (const row of [
+    { ...noSource, id: id() },
+    ...["app", "rainwall", "notion"].map((src) => ({ ...glcRow(ALREADY), id: id(), source: src })),
+    { ...glcRow(ALREADY), id: id(), kind: "craving" },
+    { ...glcRow(ALREADY), id: id(), is_test: true },
+    { ...glcRow(ALREADY), id: id(), notion_page_id: "p" },
+    { ...glcRow(ALREADY), id: id(), duration_minutes: 5 },
+  ]) assert.equal(await sqlState(asGlc(pg, row)), "42501", JSON.stringify(row));
+  // The other API roles can't write GLC rows either.
+  assert.equal(await sqlState(insertAsWriter(pg, { ...glcRow(ALREADY), id: id() })), "42501");
+  assert.equal(await sqlState(asRainwall(pg, { ...glcRow(ALREADY), id: id() })), "42501");
+});
+
+test("db: GLC rows get no quick-log exception and only the five cravings", async () => {
+  const pg = await freshDb();
+  const id = () => crypto.randomUUID();
+  const quick = { ...glcRow(RESISTED), activities: [], before: null, trigger: null };
+  const bad = [
+    { ...quick, id: id() },
+    { ...glcRow(RESISTED), id: id(), before: null },
+    { ...glcRow(RESISTED), id: id(), trigger: null },
+    { ...glcRow(RESISTED), id: id(), craving: "x" },
+    { ...glcRow(ALREADY), id: id(), activities: ["water"] },
+    { ...glcRow(RESISTED), id: id(), activities: [], still_wanted: true, outcome: "did-it-anyway" },
+  ];
+  for (const row of bad) assert.equal(await sqlState(asGlc(pg, row)), "23514", JSON.stringify(row));
 });

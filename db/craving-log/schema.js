@@ -13,8 +13,11 @@ export const SLUG_PATTERN = "^[a-z0-9]+(-[a-z0-9]+)*$";
 export const mode = cravingLog.enum("mode", ["already", "want"]);
 export const outcome = cravingLog.enum("outcome", ["already-did-it", "resisted", "did-it-anyway"]);
 export const activity = cravingLog.enum("activity", ["brush-teeth", "do-nothing", "walk", "water", "cold-water", "exercise", "look-at-wall"]);
-/** `app` rows come from the phone, `notion` rows were imported once from LogsDB, `rainwall` rows come from the RainWall extension */
-export const source = cravingLog.enum("source", ["app", "notion", "rainwall"]);
+/**
+ * `app` rows come from the phone, `notion` rows were imported once from LogsDB, `rainwall` rows come from the RainWall
+ * extension, `glc-mental-health` rows come from the GLC - Mental Health bot (POST /api/craving-log-bot)
+ */
+export const source = cravingLog.enum("source", ["app", "notion", "rainwall", "glc-mental-health"]);
 /** `productive` rows are RainWall productive sessions, one per session */
 export const kind = cravingLog.enum("kind", ["craving", "productive"]);
 export const endReason = cravingLog.enum("end_reason", ["closed-tabs", "ended-early", "tabs-gone"]);
@@ -22,6 +25,7 @@ export const endReason = cravingLog.enum("end_reason", ["closed-tabs", "ended-ea
 // NOLOGIN PostgREST roles made by the homelab new-api-role helper; grants live in the hand-written migrations.
 export const writer = pgRole("craving_log_writer").existing();
 export const rainwall = pgRole("craving_log_rainwall").existing();
+export const glc = pgRole("craving_log_glc").existing();
 
 export const entries = cravingLog.table("entries", {
   /** The phone's entry id (or RainWall's event/session id), so a retried POST can't create a second row */
@@ -74,4 +78,5 @@ export const entries = cravingLog.table("entries", {
   // Each API role may only add rows for its own source; the owner and service_role bypass RLS.
   pgPolicy("entries_app_insert", { for: "insert", to: writer, withCheck: sql`${t.source} = 'app' AND ${t.kind} = 'craving'` }),
   pgPolicy("entries_rainwall_insert", { for: "insert", to: rainwall, withCheck: sql`${t.source} = 'rainwall'` }),
+  pgPolicy("entries_glc_insert", { for: "insert", to: glc, withCheck: sql`${t.source} = 'glc-mental-health' AND ${t.kind} = 'craving'` }),
 ]);

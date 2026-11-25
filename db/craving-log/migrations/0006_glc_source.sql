@@ -1,0 +1,1 @@
+ALTER TYPE "craving_log"."source" ADD VALUE 'glc-mental-health';

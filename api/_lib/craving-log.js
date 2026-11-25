@@ -1,6 +1,7 @@
 // Craving Log: each finished flow becomes one row in craving_log.entries (self-hosted Supabase Postgres, see db/craving-log/).
-// The function inserts through PostgREST (Cloudflare Access service token + Kong anon apikey + a JWT for the
-// insert-only craving_log_writer role). The LogsDB (Notion) page builder below is kept for imports and rollback.
+// The functions insert through PostgREST (Cloudflare Access service token + Kong anon apikey + a JWT for an
+// insert-only role: craving_log_writer for the app, craving_log_glc for the GLC - Mental Health bot). The LogsDB (Notion) page builder below is kept for imports and rollback.
+import { bearer, sameSecret } from "./bearer.js";
 import { sameOrigin, sessionFromRequest } from "./session.js";
 
 export const DATA_SOURCE_ID = "1da41ab9-8366-8093-8c25-000bd99f57d6"; // 📋 LogsDB
@@ -142,52 +143,79 @@ export function dbRow(entry) {
   };
 }
 
-const DB_ENV = ["CRAVING_LOG_SUPABASE_URL", "CRAVING_LOG_SUPABASE_APIKEY", "CRAVING_LOG_SUPABASE_JWT"];
+const DB_ENV = ["CRAVING_LOG_SUPABASE_URL", "CRAVING_LOG_SUPABASE_APIKEY"];
+export const BOT_SOURCE = "glc-mental-health";
+
+async function readJson(request) {
+  try {
+    return { body: await request.json() };
+  } catch {
+    return { error: json({ error: "body must be JSON" }, 400) };
+  }
+}
+
+// Inserts one row through PostgREST as the API role the JWT in env[jwtVar] names -> the endpoint's response.
+// 400 means the entry can never be written as is; anything else (401, 5xx, offline) is worth retrying later.
+// The caller's id is the primary key, so a retry of an entry that already landed is a duplicate and counts as saved.
+async function insertRow(row, jwtVar, { env, fetchImpl }) {
+  const missing = [...DB_ENV, jwtVar].filter((name) => !env[name]);
+  if (missing.length) return json({ error: `${missing.join(", ")} not set` }, 503);
+
+  const headers = {
+    apikey: env.CRAVING_LOG_SUPABASE_APIKEY,
+    authorization: `Bearer ${env[jwtVar]}`,
+    "content-type": "application/json",
+    "content-profile": DB_SCHEMA,
+    prefer: "return=minimal",
+  };
+  if (env.CRAVING_LOG_CF_ACCESS_CLIENT_ID) {
+    headers["cf-access-client-id"] = env.CRAVING_LOG_CF_ACCESS_CLIENT_ID;
+    headers["cf-access-client-secret"] = env.CRAVING_LOG_CF_ACCESS_CLIENT_SECRET || "";
+  }
+  let res;
+  try {
+    res = await fetchImpl(`${env.CRAVING_LOG_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/entries`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(row),
+      signal: AbortSignal.timeout(DB_TIMEOUT_MS),
+      redirect: "manual", // an Access login redirect is a failure, not something to follow
+    });
+  } catch {
+    return json({ error: "the database didn't answer" }, 502);
+  }
+  if (res.ok) return json({ ok: true, id: row.id });
+  const detail = await res.json().catch(() => ({}));
+  if (res.status === 409 && detail.code === "23505") return json({ ok: true, id: row.id, duplicate: true });
+  return json({ error: "the database rejected the entry", status: res.status, code: detail.code || null }, 502);
+}
 
 export function createCravingLog({ env = process.env, now = () => Date.now(), fetchImpl = fetch } = {}) {
   // POST /api/craving-log {id, craving, mode, why, before, trigger, when, activities?, stillWanted?, outcome} -> { ok }.
-  // 400 means the entry can never be written as is; anything else (401, 5xx, offline) is worth retrying later.
-  // The phone's id is the primary key, so a retry of an entry that already landed is a duplicate and counts as saved.
+  // Writes as craving_log_writer (source = app).
   return async function POST(request) {
     if (!sessionFromRequest(request, env.SESSION_SECRET)) return new Response(null, { status: 401, headers: { "cache-control": "no-store" } });
     if (!sameOrigin(request)) return json({ error: "cross-site request" }, 403);
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "body must be JSON" }, 400);
-    }
+    const { body, error: badJson } = await readJson(request);
+    if (badJson) return badJson;
     const { entry, error } = validateEntry(body, now());
     if (error) return json({ error }, 400);
-    const missing = DB_ENV.filter((name) => !env[name]);
-    if (missing.length) return json({ error: `${missing.join(", ")} not set` }, 503);
+    return insertRow(dbRow(entry), "CRAVING_LOG_SUPABASE_JWT", { env, fetchImpl });
+  };
+}
 
-    const headers = {
-      apikey: env.CRAVING_LOG_SUPABASE_APIKEY,
-      authorization: `Bearer ${env.CRAVING_LOG_SUPABASE_JWT}`,
-      "content-type": "application/json",
-      "content-profile": DB_SCHEMA,
-      prefer: "return=minimal",
-    };
-    if (env.CRAVING_LOG_CF_ACCESS_CLIENT_ID) {
-      headers["cf-access-client-id"] = env.CRAVING_LOG_CF_ACCESS_CLIENT_ID;
-      headers["cf-access-client-secret"] = env.CRAVING_LOG_CF_ACCESS_CLIENT_SECRET || "";
+export function createCravingLogBot({ env = process.env, now = () => Date.now(), fetchImpl = fetch } = {}) {
+  // POST /api/craving-log-bot, Bearer CRAVING_LOG_BOT_TOKEN, same body and responses as /api/craving-log.
+  // Writes as craving_log_glc; source is always glc-mental-health, whatever the body says.
+  return async function POST(request) {
+    if (!env.CRAVING_LOG_BOT_TOKEN) return json({ error: "CRAVING_LOG_BOT_TOKEN not set" }, 503);
+    if (!sameSecret(bearer(request), env.CRAVING_LOG_BOT_TOKEN)) {
+      return new Response(null, { status: 401, headers: { "cache-control": "no-store", "www-authenticate": "Bearer" } });
     }
-    let res;
-    try {
-      res = await fetchImpl(`${env.CRAVING_LOG_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/entries`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(dbRow(entry)),
-        signal: AbortSignal.timeout(DB_TIMEOUT_MS),
-        redirect: "manual", // an Access login redirect is a failure, not something to follow
-      });
-    } catch {
-      return json({ error: "the database didn't answer" }, 502);
-    }
-    if (res.ok) return json({ ok: true, id: entry.id });
-    const detail = await res.json().catch(() => ({}));
-    if (res.status === 409 && detail.code === "23505") return json({ ok: true, id: entry.id, duplicate: true });
-    return json({ error: "the database rejected the entry", status: res.status, code: detail.code || null }, 502);
+    const { body, error: badJson } = await readJson(request);
+    if (badJson) return badJson;
+    const { entry, error } = validateEntry(body, now());
+    if (error) return json({ error }, 400);
+    return insertRow({ ...dbRow(entry), source: BOT_SOURCE }, "CRAVING_LOG_GLC_SUPABASE_JWT", { env, fetchImpl });
   };
 }
