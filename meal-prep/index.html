@@ -26,9 +26,10 @@
     const INGREDIENTS = {
       eggs: { label: { raw: "eggs", cooked: "scrambled eggs" }, unit: "unit" },
       greekYogurt: { label: { raw: "Greek yogurt", cooked: "Greek yogurt" }, unit: "g" },
-      blueberries: { label: { raw: "blueberries", cooked: "blueberries" }, unit: "g" },
+      banana: { label: { raw: "banana", cooked: "banana" }, unit: "g" },
       oats: { label: { raw: "oats", cooked: "oats" }, unit: "g" },
-      blackberries: { label: { raw: "blackberries", cooked: "blackberries" }, unit: "g" },
+      strawberries: { label: { raw: "strawberries", cooked: "strawberries" }, unit: "g" },
+      mandarin: { label: { raw: "mandarin", cooked: "mandarin" }, unit: "g" },
       darkChocolate: { label: { raw: "dark chocolate 80% cacao", cooked: "dark chocolate 80% cacao" }, unit: "g" },
       salusFrutte: { label: { raw: "Salus Frutté sin azúcar", cooked: "Salus Frutté sin azúcar" }, unit: "ml" },
       wholeWheatBread: { label: { raw: "whole-wheat bread", cooked: "whole-wheat bread" }, unit: "g" },
@@ -52,17 +53,25 @@
         ]
       },
       morningYogurt: {
-        label: "Yogurt and blueberry bowl",
+        label: "Yogurt and banana bowl",
         ingredients: [
           { id: "greekYogurt", amount: { raw: 100, cooked: 100 } },
-          { id: "blueberries", amount: { raw: 81, cooked: 81 } },
+          { id: "banana", amount: { raw: 60, cooked: 60 } },
           { id: "oats", amount: { raw: 24, cooked: 24 } }
         ]
       },
-      afternoonFruit: {
-        label: "Merienda fruta y chocolate",
+      afternoonStrawberry: {
+        label: "Merienda frutilla y chocolate",
         ingredients: [
-          { id: "blackberries", amount: { raw: 96, cooked: 96 } },
+          { id: "strawberries", amount: { raw: 150, cooked: 150 } },
+          { id: "darkChocolate", amount: { raw: 10, cooked: 10 } },
+          { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
+        ]
+      },
+      afternoonMandarin: {
+        label: "Merienda mandarina y chocolate",
+        ingredients: [
+          { id: "mandarin", amount: { raw: 120, cooked: 120 } },
           { id: "darkChocolate", amount: { raw: 10, cooked: 10 } },
           { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
         ]
@@ -101,13 +110,13 @@
     };
 
     const WEEK_PLAN = {
-      Monday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Tuesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Wednesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Thursday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Friday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Saturday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Sunday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "restaurantLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" }
+      Monday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonStrawberry", Dinner: "salmonDinner" },
+      Tuesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonStrawberry", Dinner: "salmonDinner" },
+      Wednesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonStrawberry", Dinner: "salmonDinner" },
+      Thursday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonStrawberry", Dinner: "salmonDinner" },
+      Friday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonMandarin", Dinner: "salmonDinner" },
+      Saturday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonMandarin", Dinner: "salmonDinner" },
+      Sunday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "restaurantLunch", "Snack 2": "afternoonMandarin", Dinner: "salmonDinner" }
     };
   </script>
   <style>
