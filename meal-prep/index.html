@@ -35,9 +35,9 @@
       oliveOil: { label: { raw: "olive oil", cooked: "olive oil" }, unit: "g" },
       frozenVegetables: { label: { raw: "vegetables", cooked: "vegetables" }, unit: "g" },
       greenSalad: { label: { raw: "bagged green salad", cooked: "bagged green salad" }, unit: "g" },
-      nutriKaruMeal: { label: { raw: "NutriKarú lunch", cooked: "NutriKarú lunch" }, unit: "unit" },
+      chickenBreast: { label: { raw: "chicken breast (pechuga de pollo)", cooked: "chicken breast (pechuga de pollo)" }, unit: "g" },
+      leanBeef: { label: { raw: "lean beef (bola de lomo, nalga, peceto o picada magra)", cooked: "lean beef (bola de lomo, nalga, peceto o picada magra)" }, unit: "g" },
       restaurantMeal: { label: { raw: "balanced restaurant lunch", cooked: "balanced restaurant lunch" }, unit: "unit" },
-      cheatMeal: { label: { raw: "cheat meal", cooked: "cheat meal" }, unit: "unit" },
       salmon: { label: { raw: "raw salmon", cooked: "salmon" }, unit: "g" }
     };
 
@@ -67,17 +67,27 @@
           { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
         ]
       },
-      nutriKaruLunch: {
-        label: "NutriKarú lunch",
-        ingredients: [{ id: "nutriKaruMeal", amount: { raw: 1, cooked: 1 } }]
+      chickenLunch: {
+        label: "Chicken lunch",
+        ingredients: [
+          { id: "chickenBreast", amount: { raw: 210, cooked: 160 } },
+          { id: "frozenVegetables", amount: { raw: 140, cooked: 140 } },
+          { id: "greenSalad", amount: { raw: 80, cooked: 80 } },
+          { id: "oliveOil", amount: { raw: 5, cooked: 5 } }
+        ]
+      },
+      beefLunch: {
+        label: "Beef lunch",
+        ingredients: [
+          { id: "leanBeef", amount: { raw: 260, cooked: 200 } },
+          { id: "frozenVegetables", amount: { raw: 140, cooked: 140 } },
+          { id: "greenSalad", amount: { raw: 80, cooked: 80 } },
+          { id: "oliveOil", amount: { raw: 5, cooked: 5 } }
+        ]
       },
       restaurantLunch: {
         label: "Balanced restaurant lunch",
         ingredients: [{ id: "restaurantMeal", amount: { raw: 1, cooked: 1 } }]
-      },
-      cheatMeal: {
-        label: "Cheat meal",
-        ingredients: [{ id: "cheatMeal", amount: { raw: 1, cooked: 1 } }]
       },
       salmonDinner: {
         label: "Salmon dinner",
@@ -91,12 +101,12 @@
     };
 
     const WEEK_PLAN = {
-      Monday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Tuesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Wednesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Thursday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Friday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
-      Saturday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "cheatMeal", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Monday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Tuesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Wednesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Thursday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Friday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Saturday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
       Sunday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "restaurantLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" }
     };
   </script>
@@ -876,7 +886,9 @@
     let currentDayIndex = 0;
     const disabledCells = new Set();
 
-    DAYS.forEach((day) => {
+    // Lunches start on; Sunday's restaurant lunch is not meal-prepped, so it starts off.
+    const LUNCH_OFF_BY_DEFAULT = ["Sunday"];
+    LUNCH_OFF_BY_DEFAULT.forEach((day) => {
       if (WEEK_PLAN[day]?.Lunch) {
         disabledCells.add(`${day}::Lunch`);
       }
