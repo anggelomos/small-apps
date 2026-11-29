@@ -28,13 +28,13 @@
       greekYogurt: { label: { raw: "Greek yogurt", cooked: "Greek yogurt" }, unit: "g" },
       blueberries: { label: { raw: "blueberries", cooked: "blueberries" }, unit: "g" },
       oats: { label: { raw: "oats", cooked: "oats" }, unit: "g" },
-      skimMilk: { label: { raw: "milk", cooked: "iced latte" }, unit: "ml" },
       blackberries: { label: { raw: "blackberries", cooked: "blackberries" }, unit: "g" },
-      sugarFreeGelatin: { label: { raw: "sugar-free gelatin", cooked: "sugar-free gelatin" }, unit: "g" },
+      darkChocolate: { label: { raw: "dark chocolate 80% cacao", cooked: "dark chocolate 80% cacao" }, unit: "g" },
+      salusFrutte: { label: { raw: "Salus Frutté sin azúcar", cooked: "Salus Frutté sin azúcar" }, unit: "ml" },
       wholeWheatBread: { label: { raw: "whole-wheat bread", cooked: "whole-wheat bread" }, unit: "g" },
       oliveOil: { label: { raw: "olive oil", cooked: "olive oil" }, unit: "g" },
       frozenVegetables: { label: { raw: "vegetables", cooked: "vegetables" }, unit: "g" },
-      frozenFries: { label: { raw: "frozen fries", cooked: "frozen fries" }, unit: "g" },
+      greenSalad: { label: { raw: "bagged green salad", cooked: "bagged green salad" }, unit: "g" },
       nutriKaruMeal: { label: { raw: "NutriKarú lunch", cooked: "NutriKarú lunch" }, unit: "unit" },
       restaurantMeal: { label: { raw: "balanced restaurant lunch", cooked: "balanced restaurant lunch" }, unit: "unit" },
       cheatMeal: { label: { raw: "cheat meal", cooked: "cheat meal" }, unit: "unit" },
@@ -46,7 +46,7 @@
         label: "Egg breakfast",
         ingredients: [
           { id: "eggs", amount: { raw: 3, cooked: 3 } },
-          { id: "frozenVegetables", amount: { raw: 175, cooked: 175 } },
+          { id: "frozenVegetables", amount: { raw: 140, cooked: 140 } },
           { id: "wholeWheatBread", amount: { raw: 32, cooked: 32 } },
           { id: "oliveOil", amount: { raw: 5, cooked: 5 } }
         ]
@@ -59,12 +59,12 @@
           { id: "oats", amount: { raw: 24, cooked: 24 } }
         ]
       },
-      afternoonLatte: {
-        label: "Cold latte snack",
+      afternoonFruit: {
+        label: "Merienda fruta y chocolate",
         ingredients: [
-          { id: "skimMilk", amount: { raw: 100, cooked: 100 } },
           { id: "blackberries", amount: { raw: 96, cooked: 96 } },
-          { id: "sugarFreeGelatin", amount: { raw: 120, cooked: 120 } }
+          { id: "darkChocolate", amount: { raw: 10, cooked: 10 } },
+          { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
         ]
       },
       nutriKaruLunch: {
@@ -82,22 +82,22 @@
       salmonDinner: {
         label: "Salmon dinner",
         ingredients: [
-          { id: "frozenVegetables", amount: { raw: 230, cooked: 230 } },
-          { id: "salmon", amount: { raw: 250, cooked: 200 } },
-          { id: "frozenFries", amount: { raw: 83, cooked: 83 } },
+          { id: "frozenVegetables", amount: { raw: 140, cooked: 140 } },
+          { id: "salmon", amount: { raw: 188, cooked: 150 } },
+          { id: "greenSalad", amount: { raw: 80, cooked: 80 } },
           { id: "oliveOil", amount: { raw: 5, cooked: 5 } }
         ]
       }
     };
 
     const WEEK_PLAN = {
-      Monday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonLatte", Dinner: "salmonDinner" },
-      Tuesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonLatte", Dinner: "salmonDinner" },
-      Wednesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonLatte", Dinner: "salmonDinner" },
-      Thursday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonLatte", Dinner: "salmonDinner" },
-      Friday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonLatte", Dinner: "salmonDinner" },
-      Saturday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "cheatMeal", "Snack 2": "afternoonLatte", Dinner: "salmonDinner" },
-      Sunday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "restaurantLunch", "Snack 2": "afternoonLatte", Dinner: "salmonDinner" }
+      Monday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Tuesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Wednesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Thursday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Friday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "nutriKaruLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Saturday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "cheatMeal", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" },
+      Sunday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "restaurantLunch", "Snack 2": "afternoonFruit", Dinner: "salmonDinner" }
     };
   </script>
   <style>
