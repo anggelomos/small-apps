@@ -20,10 +20,12 @@ This repo hosts small public apps for personal use. Each app must live in its ow
 - Before edits, inspect current files and preserve existing simple static patterns.
 - For each new app or update, validate core calculations/interactions locally where possible.
 - After finishing, run `git status --short`.
-- Commit and push every completed change straight to `main` without asking first; the user reviews it in production.
+- Commit, push to `main` and deploy (desplegar) every completed change directly, without waiting for the user's confirmation, including changes requested through his other bots. The user's phone confirmation marks a change as done; it never gates the deploy.
+- Ask before creating branches or PRs, and before any force-push.
+- Bump the service-worker cache (`CACHE_VERSION` in `sw.js`) on every app change. Docs-only edits don't need a bump.
 
 ## Deployment
-The Vercel project is connected to the GitHub repo, so pushing to `main` deploys to production:
+The Vercel project is connected to the GitHub repo, so pushing to `main` deploys to production. Do it directly, without waiting for confirmation:
 1. `npm test`
 2. `git add ...`
 3. `git commit -m "type(app-name) - short message"`
