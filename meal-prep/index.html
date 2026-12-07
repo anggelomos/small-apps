@@ -14,12 +14,11 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='15' y='16' width='34' height='32' rx='8' fill='%23ffffff' stroke='%2315181d' stroke-width='4'/%3E%3Cpath d='M32 16v32M15 31h34' stroke='%23ececef' stroke-width='4'/%3E%3Cpath d='M24 38l5 5 11-13' fill='none' stroke='%23d96b1a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='24' r='4' fill='%23f08a3c'/%3E%3Ccircle cx='40' cy='24' r='4' fill='%2315181d'/%3E%3C/svg%3E">
   <script>
     const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    const MEALS = ["Breakfast", "Snack 1", "Lunch", "Snack 2", "Dinner"];
+    const MEALS = ["Breakfast", "Lunch", "Snack", "Dinner"];
     const MEAL_LABELS = {
       Breakfast: "Breakfast",
-      "Snack 1": "Snack",
       Lunch: "Lunch",
-      "Snack 2": "Snack",
+      Snack: "Snack",
       Dinner: "Dinner"
     };
 
@@ -29,7 +28,7 @@
       banana: { label: { raw: "banana", cooked: "banana" }, unit: "g" },
       oats: { label: { raw: "oats", cooked: "oats" }, unit: "g" },
       strawberries: { label: { raw: "strawberries", cooked: "strawberries" }, unit: "g" },
-      mandarin: { label: { raw: "mandarin", cooked: "mandarin" }, unit: "g" },
+      orange: { label: { raw: "orange", cooked: "orange" }, unit: "g" },
       darkChocolate: { label: { raw: "dark chocolate 80% cacao", cooked: "dark chocolate 80% cacao" }, unit: "g" },
       salusFrutte: { label: { raw: "Salus Frutté sin azúcar", cooked: "Salus Frutté sin azúcar" }, unit: "ml" },
       wholeWheatBread: { label: { raw: "whole-wheat bread", cooked: "whole-wheat bread" }, unit: "g" },
@@ -40,7 +39,8 @@
       chickenBreast: { label: { raw: "chicken breast", cooked: "chicken breast" }, unit: "g" },
       leanBeef: { label: { raw: "lean beef", cooked: "lean beef" }, unit: "g" },
       restaurantMeal: { label: { raw: "balanced restaurant lunch", cooked: "balanced restaurant lunch" }, unit: "unit" },
-      salmon: { label: { raw: "raw salmon", cooked: "salmon" }, unit: "g" }
+      salmon: { label: { raw: "raw salmon", cooked: "salmon" }, unit: "g" },
+      hake: { label: { raw: "frozen hake", cooked: "hake" }, unit: "g" }
     };
 
     const RECIPES = {
@@ -53,28 +53,31 @@
           { id: "oliveOil", amount: { raw: 5, cooked: 5 } }
         ]
       },
-      morningYogurt: {
-        label: "Yogurt and banana bowl",
-        ingredients: [
-          { id: "greekYogurt", amount: { raw: 100, cooked: 100 } },
-          { id: "banana", amount: { raw: 60, cooked: 60 } },
-          { id: "oats", amount: { raw: 24, cooked: 24 } }
-        ]
-      },
       afternoonStrawberry: {
         label: "Merienda frutilla y chocolate",
         ingredients: [
+          { id: "greekYogurt", amount: { raw: 100, cooked: 100 } },
+          { id: "oats", amount: { raw: 24, cooked: 24 } },
           { id: "strawberries", amount: { raw: 150, cooked: 150 } },
-          { id: "darkChocolate", amount: { raw: 10, cooked: 10 } },
-          { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
+          { id: "darkChocolate", amount: { raw: 10, cooked: 10 } }
         ]
       },
-      afternoonMandarin: {
-        label: "Merienda mandarina y chocolate",
+      afternoonOrange: {
+        label: "Merienda naranja y chocolate",
         ingredients: [
-          { id: "mandarin", amount: { raw: 120, cooked: 120 } },
-          { id: "darkChocolate", amount: { raw: 10, cooked: 10 } },
-          { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
+          { id: "greekYogurt", amount: { raw: 100, cooked: 100 } },
+          { id: "oats", amount: { raw: 24, cooked: 24 } },
+          { id: "orange", amount: { raw: 160, cooked: 160 } },
+          { id: "darkChocolate", amount: { raw: 10, cooked: 10 } }
+        ]
+      },
+      afternoonBanana: {
+        label: "Merienda banano y chocolate",
+        ingredients: [
+          { id: "greekYogurt", amount: { raw: 100, cooked: 100 } },
+          { id: "oats", amount: { raw: 24, cooked: 24 } },
+          { id: "banana", amount: { raw: 80, cooked: 80 } },
+          { id: "darkChocolate", amount: { raw: 10, cooked: 10 } }
         ]
       },
       chickenLunch: {
@@ -108,19 +111,42 @@
           { id: "salmon", amount: { raw: 188, cooked: 150 } },
           { id: "potato", amount: { raw: 100, cooked: 83 } },
           { id: "greenSalad", amount: { raw: 80, cooked: 80 } },
-          { id: "oliveOil", amount: { raw: 5, cooked: 5 } }
+          { id: "oliveOil", amount: { raw: 5, cooked: 5 } },
+          { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
+        ]
+      },
+      chickenDinner: {
+        label: "Chicken dinner",
+        ingredients: [
+          { id: "frozenVegetables", amount: { raw: 140, cooked: 140 } },
+          { id: "chickenBreast", amount: { raw: 210, cooked: 160 } },
+          { id: "potato", amount: { raw: 100, cooked: 83 } },
+          { id: "greenSalad", amount: { raw: 80, cooked: 80 } },
+          { id: "oliveOil", amount: { raw: 5, cooked: 5 } },
+          { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
+        ]
+      },
+      hakeDinner: {
+        label: "Hake dinner",
+        ingredients: [
+          { id: "frozenVegetables", amount: { raw: 140, cooked: 140 } },
+          { id: "hake", amount: { raw: 250, cooked: 200 } },
+          { id: "potato", amount: { raw: 100, cooked: 83 } },
+          { id: "greenSalad", amount: { raw: 80, cooked: 80 } },
+          { id: "oliveOil", amount: { raw: 5, cooked: 5 } },
+          { id: "salusFrutte", amount: { raw: 500, cooked: 500 } }
         ]
       }
     };
 
     const WEEK_PLAN = {
-      Monday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonStrawberry", Dinner: "salmonDinner" },
-      Tuesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonStrawberry", Dinner: "salmonDinner" },
-      Wednesday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonStrawberry", Dinner: "salmonDinner" },
-      Thursday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonMandarin", Dinner: "salmonDinner" },
-      Friday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "chickenLunch", "Snack 2": "afternoonMandarin", Dinner: "salmonDinner" },
-      Saturday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "beefLunch", "Snack 2": "afternoonMandarin", Dinner: "salmonDinner" },
-      Sunday: { Breakfast: "breakfast", "Snack 1": "morningYogurt", Lunch: "restaurantLunch", "Snack 2": "afternoonMandarin", Dinner: "salmonDinner" }
+      Monday: { Breakfast: "breakfast", Lunch: "chickenLunch", Snack: "afternoonStrawberry", Dinner: "salmonDinner" },
+      Tuesday: { Breakfast: "breakfast", Lunch: "beefLunch", Snack: "afternoonOrange", Dinner: "salmonDinner" },
+      Wednesday: { Breakfast: "breakfast", Lunch: "chickenLunch", Snack: "afternoonStrawberry", Dinner: "salmonDinner" },
+      Thursday: { Breakfast: "breakfast", Lunch: "beefLunch", Snack: "afternoonOrange", Dinner: "chickenDinner" },
+      Friday: { Breakfast: "breakfast", Lunch: "chickenLunch", Snack: "afternoonStrawberry", Dinner: "chickenDinner" },
+      Saturday: { Breakfast: "breakfast", Lunch: "beefLunch", Snack: "afternoonBanana", Dinner: "hakeDinner" },
+      Sunday: { Breakfast: "breakfast", Lunch: "restaurantLunch", Snack: "afternoonBanana", Dinner: "hakeDinner" }
     };
   </script>
   <style>
